@@ -6,6 +6,33 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-29
+
+The library handles data only: the server goes, and what it did is public
+Python, one call per tool for whoever builds an assistant or a tool server.
+
+### Removed
+
+- The MCP server (`rainfall_thresholds.mcp_server`, the `rainfall-thresholds-mcp`
+  command, the `mcp` extra, its Docker service, `make mcp` and its docs page).
+  A single server for the whole family lives elsewhere and calls these functions.
+
+### Added
+
+- `ANSWER_RULES: str` in `facts`, exported from the package: the rules for
+  whoever words an answer from the facts (the server's instructions, with
+  function names in place of tool names).
+- `check_answer(text, facts, *, question="") -> dict`: `check_text` as a
+  JSON-ready dict, `misquotes` and `faithful` (what the server's `check` did).
+- `parse_series(series) -> list[tuple[datetime, float | None]]`: the times of
+  an hourly series as `datetime` or ISO 8601 strings (`Z` taken as UTC).
+
+### Changed
+
+- `assess_facts` and `margin_facts` take the times of the series as
+  `datetime` or as ISO 8601 strings.
+- The `dev` group no longer has the MCP SDK nor pytest-asyncio.
+
 ## [0.5.1] - 2026-11-28
 
 No change to the package: the notebook that could not run, and a note.

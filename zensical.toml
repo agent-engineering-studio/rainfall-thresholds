@@ -36,7 +36,6 @@ nav = [
     { "Measuring a threshold" = "api/measure.md" },
     { "Facts (for tools and models)" = "api/facts.md" },
     { "Checking a text" = "api/check.md" },
-    { "MCP server" = "api/mcp.md" },
   ] },
   { "Riuso nella PA" = "riuso.md" },
   { "Changelog" = "changelog.md" },

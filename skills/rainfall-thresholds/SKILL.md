@@ -25,7 +25,6 @@ threshold alone.
 
 ```bash
 pip install rainfall-thresholds            # the library, no dependencies
-pip install "rainfall-thresholds[mcp]"     # + the MCP server: rainfall-thresholds-mcp
 ```
 
 ## Recipe
@@ -47,7 +46,11 @@ if event is not None:
 The same as data, for an answer in words: `rainfall_thresholds.facts`
 (`threshold_facts`, `assess_facts`, `fit_facts`, `trust_facts`,
 `margin_facts`, `published_facts`), and before you send the text,
-`rainfall_thresholds.check.check_text(text, facts)`.
+`check_answer(text, facts)` (empty `misquotes`, `faithful: true`).
+`ANSWER_RULES` is the text of the rules for whoever words the answers: give
+it to the model as its instructions when you build an assistant or a tool
+server on these functions, one call per tool. The facts functions take the
+times of a series as `datetime` or as ISO 8601 strings (`parse_series`).
 
 From a mapping `{hour: mm or None}`, `event_against_threshold(hours,
 threshold, no_rain_break_hours=6, min_event_mm=2.0, choice="strongest")`

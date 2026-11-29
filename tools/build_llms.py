@@ -35,12 +35,12 @@ SUMMARY = (
     "landslides (Caine intensity-duration power law): rainfall events from an hourly series, "
     "how far an event is above a threshold, fitting a threshold on past landslides, measuring "
     "its cost in false alarms, and T5 thresholds for Italy fitted on the 5,974 landslides of "
-    "e-ITALICA. It also gives the answers as facts, an MCP server and a check that a text "
-    "quotes the numbers right."
+    "e-ITALICA. It also gives the answers as facts, the rules for whoever words them, and a "
+    "check that a text quotes the numbers right."
 )
 
 NOTES = """\
-- Install: `pip install rainfall-thresholds` (extra: `mcp`). Python 3.12+. No dependencies.
+- Install: `pip install rainfall-thresholds` Python 3.12+. No dependencies.
 - A threshold exceeded is not an alert: the official alert in Italy is the criticality
   bulletin of the Dipartimento della Protezione Civile.
 - mm is a total, mm/h an intensity; exceedance is in decades (log10 of the ratio).
