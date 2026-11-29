@@ -7,17 +7,25 @@ threshold comes from, and the rule that goes with every answer:
     A threshold exceeded is not an alert.
 
 A language model may word these facts; it never computes them. The numbers
-come from here, and :func:`rainfall_thresholds.check.check_text` checks a text
-against them.
+come from here, and :func:`check_answer` (built on
+:func:`rainfall_thresholds.check.check_text`) checks a text against them.
+:data:`ANSWER_RULES` are the rules for whoever words an answer from them.
+
+Each function is meant to be one call away from a tool of an assistant: the
+arguments are plain JSON values (an hourly series may carry its times as ISO
+8601 strings), the answer is a plain ``dict``, and what the library refuses
+is a ``ValueError`` with a message that says what to pass instead.
 """
 
 from __future__ import annotations
 
 from collections.abc import Iterable
+from dataclasses import asdict
 from datetime import datetime, timedelta
 from typing import Any
 
 from rainfall_thresholds.assess import rain_to_threshold
+from rainfall_thresholds.check import check_text
 from rainfall_thresholds.events import latest_event, reconstruct_events, strongest_event
 from rainfall_thresholds.fit import fit_threshold
 from rainfall_thresholds.italy import ITALICA_T5, macroregion_of
@@ -37,6 +45,36 @@ RULE = (
 #: How many e-ITALICA landslides each Italian threshold was fitted on.
 ITALICA_EVENTS = {"italy": 5974, "northern": 2659, "central": 1890, "southern": 1425}
 
+#: The rules for whoever words an answer from these facts.
+#:
+#: Meant for whoever builds an assistant or a tool server on these functions:
+#: give it to the model as its instructions, next to the functions as tools.
+ANSWER_RULES: str = f"""\
+Rainfall thresholds for shallow landslides in Italy (Caine power law, T5
+fitted on the e-ITALICA landslides, measured at rain gauges).
+
+Rules for every answer:
+- Quote numbers only from the facts functions (threshold_facts, assess_facts,
+  fit_facts, trust_facts, margin_facts, published_facts), with their units.
+  mm is a total, mm/h an intensity: a threshold asks for both, and they
+  differ by the duration.
+- Exceedance is in decades: +0.3 is twice the threshold intensity, +1 ten
+  times, negative is below.
+- The thresholds are fitted on rain gauges. On radar or model rain the
+  comparison is not validated: say so.
+- An hour not measured is null, never 0. A total with hours not measured is
+  a lower bound.
+- Abruzzo and Molise use the threshold of central Italy.
+- The threshold is not calibrated equally well everywhere: trust_facts says
+  how it sits on the landslides of a region. Say it when the line is high or
+  low there, or when the landslides are too few to tell.
+- margin_facts is the rain still needed if the rain goes on. It is not a
+  forecast: compare it with one, and say what it supposes.
+- {RULE} For danger to people, point to the bulletin, the regional civil
+  protection and 112.
+- Before answering in words, pass your text and the facts to check_answer.
+"""
+
 _GAUGE = "e-ITALICA v4 rain gauges (Brunetti et al. 2024, doi:10.5281/zenodo.14204473)"
 
 
@@ -51,6 +89,21 @@ def resolve(region: str) -> str:
             f"(for example 'Calabria', 'Emilia-Romagna'), or one of {sorted(ITALICA_T5)}"
         )
     return found
+
+
+def parse_series(
+    series: Iterable[tuple[datetime | str, float | None]],
+) -> list[tuple[datetime, float | None]]:
+    """An hourly series with its times as ``datetime`` or ISO 8601 strings -> ``datetime``.
+
+    ``"2026-10-10T00:00Z"`` and ``"2026-10-10T00:00+00:00"`` are the same hour.
+    ``None`` stays ``None``: an hour not measured, never 0. A time that is not
+    ISO 8601 is a ``ValueError``.
+    """
+    return [
+        (t if isinstance(t, datetime) else datetime.fromisoformat(t.replace("Z", "+00:00")), mm)
+        for t, mm in series
+    ]
 
 
 def _threshold(key: str, t: PowerLawThreshold) -> dict[str, Any]:
@@ -93,7 +146,7 @@ def _event(e: Any, t: PowerLawThreshold) -> dict[str, Any]:
 
 
 def assess_facts(
-    series: Iterable[tuple[datetime, float | None]],
+    series: Iterable[tuple[datetime | str, float | None]],
     region: str,
     *,
     source: str | None = None,
@@ -102,14 +155,18 @@ def assess_facts(
 ) -> dict[str, Any]:
     """The rainfall events of an hourly series, and where the strongest stands.
 
-    ``None`` in the series is an hour not measured. ``source`` says where the
-    rain comes from; the thresholds are fitted on rain gauges, so rain from a
-    radar or a model is flagged.
+    ``None`` in the series is an hour not measured; times are ``datetime`` or
+    ISO 8601 strings (:func:`parse_series`). ``source`` says where the rain
+    comes from; the thresholds are fitted on rain gauges, so rain from a radar
+    or a model is flagged.
     """
     key = resolve(region)
     t = ITALICA_T5[key]
     events = reconstruct_events(
-        series, no_rain_break_hours=no_rain_break_hours, min_event_mm=min_event_mm, source=source
+        parse_series(series),
+        no_rain_break_hours=no_rain_break_hours,
+        min_event_mm=min_event_mm,
+        source=source,
     )
     strongest = strongest_event(events, t)
     found: dict[str, Any] = {
@@ -214,7 +271,7 @@ def trust_facts(region: str) -> dict[str, Any]:
 
 
 def margin_facts(
-    series: Iterable[tuple[datetime, float | None]],
+    series: Iterable[tuple[datetime | str, float | None]],
     region: str,
     *,
     more_hours: Iterable[int] = (1, 3, 6),
@@ -228,11 +285,12 @@ def margin_facts(
     than ``no_rain_break_hours`` before the last hour), or none: then the
     count starts from nothing. For each of ``more_hours``, what the threshold
     asks of the longer event and how much of it is still missing. Compare it
-    with a forecast; it is not one.
+    with a forecast; it is not one. Times are ``datetime`` or ISO 8601
+    strings (:func:`parse_series`).
     """
     key = resolve(region)
     t = ITALICA_T5[key]
-    samples = sorted(series, key=lambda sample: sample[0])
+    samples = sorted(parse_series(series), key=lambda sample: sample[0])
     last = latest_event(
         reconstruct_events(
             samples,
@@ -330,3 +388,18 @@ def published_facts(region: str) -> dict[str, Any]:
         ],
         "rule": RULE,
     }
+
+
+def check_answer(text: str, facts: Any, *, question: str = "") -> dict[str, Any]:
+    """Check a text against the facts of a function of this module.
+
+    The numbers of ``text`` that are invented, in the wrong unit or rounded
+    the wrong way, from :func:`rainfall_thresholds.check.check_text`, as a
+    JSON-ready dict: ``misquotes`` (each a dict of
+    :class:`~rainfall_thresholds.check.Misquote`) and ``faithful``, true when
+    there are none. ``question`` is the question asked: a number it already
+    has is not a misquote. Empty ``misquotes`` means every number is a fact of
+    its unit; it does not prove the number is said of the right thing.
+    """
+    found = check_text(text, facts, question=question)
+    return {"misquotes": [asdict(m) for m in found], "faithful": not found}

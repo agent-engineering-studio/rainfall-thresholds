@@ -18,6 +18,7 @@ from rainfall_thresholds.events import (
     reconstruct_events,
     strongest_event,
 )
+from rainfall_thresholds.facts import ANSWER_RULES, check_answer, parse_series
 from rainfall_thresholds.fit import ThresholdFit, fit_threshold, percentile_of
 from rainfall_thresholds.italy import (
     ISTAT_REGIONS,
@@ -40,6 +41,7 @@ from rainfall_thresholds.trust import CALIBRATION, EXPECTED_BELOW, Calibration, 
 __version__ = version("rainfall-thresholds")
 
 __all__ = [
+    "ANSWER_RULES",
     "CALIBRATION",
     "EXPECTED_BELOW",
     "ISTAT_REGIONS",
@@ -62,6 +64,7 @@ __all__ = [
     "auc",
     "caine_excess",
     "calibration_of",
+    "check_answer",
     "cumulate",
     "cutoff_at_budget",
     "event_against_threshold",
@@ -69,6 +72,7 @@ __all__ = [
     "latest_event",
     "load_regional_catalogue",
     "macroregion_of",
+    "parse_series",
     "percentile_of",
     "point_series",
     "rain_to_threshold",

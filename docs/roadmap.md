@@ -113,8 +113,9 @@ Trentino-Alto Adige.
 ## Phase 4 · AI layer · [#9](https://github.com/agent-engineering-studio/rainfall-thresholds/issues/9) · ✅
 
 Facts as JSON-ready dicts with the unit in every key, `check_text` (numbers
-invented, rounded the wrong way, or in the wrong unit), an MCP server as the
-optional extra `mcp`, `llms.txt` and an agent skill.
+invented, rounded the wrong way, or in the wrong unit), `llms.txt` and an
+agent skill. Since 0.6.0 the library has no server of its own: `ANSWER_RULES`
+and `check_answer` let any assistant or tool server call the facts directly.
 
 **Check:** the faithfulness set, four questions with a faithful and a faulty
 hand answer each: 8 of 8 scored as expected. Writing it found a wrong number

@@ -4,8 +4,8 @@ publiccodeYmlVersion: "0"
 name: rainfall-thresholds
 url: "https://github.com/agent-engineering-studio/rainfall-thresholds.git"
 landingURL: "https://agentengineering.it/rainfall-thresholds/"
-releaseDate: "2026-11-28"
-softwareVersion: "0.5.1"
+releaseDate: "2026-11-29"
+softwareVersion: "0.6.0"
 platforms: [web, linux, mac, windows]
 categories: [data-analytics, data-visualization]
 usedBy: []
@@ -38,7 +38,7 @@ description:
       - Taratura di una soglia sulle frane dell'ente
       - Misura del costo in falsi allarmi
       - Pagina per l'ente con Bootstrap Italia, configurabile con variabili d'ambiente
-      - Server MCP e controllo dei numeri per gli assistenti
+      - Le risposte come dati, le regole per chi le mette in parole e il controllo dei numeri
     screenshots:
       - docs/img/id-plane-light.png
   en:
@@ -64,7 +64,7 @@ description:
       - Fitting a threshold on a body's own landslides
       - Measuring the cost in false alarms
       - A page for public bodies with Bootstrap Italia, set up with environment variables
-      - An MCP server and a check of the numbers for assistants
+      - The answers as data, the rules for whoever words them, and a check of the numbers
     screenshots:
       - docs/img/id-plane-light.png
 organisation:

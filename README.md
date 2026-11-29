@@ -450,7 +450,9 @@ rainfall part of a simple monitoring loop: a number to watch, not an alert.
 | `auc(landslides, ordinary)` | function | Mann-Whitney AUC, ties count half |
 | `facts.threshold_facts`, `assess_facts`, `fit_facts`, `trust_facts`, `margin_facts`, `published_facts` | functions | the same answers as JSON-ready dicts, with units and the alert rule |
 | `check.check_text(text, facts, *, question="")` | function | numbers of a text that are invented, rounded or in the wrong unit → `list[Misquote]` |
-| `mcp_server.create_server()`, `rainfall-thresholds-mcp` | MCP (extra `mcp`) | tools `threshold`, `assess`, `fit`, `trust`, `margin`, `published`, `check`; stdio or HTTP |
+| `check_answer(text, facts, *, question="")` | function | the same as a JSON-ready dict: `misquotes`, `faithful` |
+| `parse_series(series)` | function | hourly `(datetime or ISO 8601 string, mm or None)` pairs → `datetime` pairs; the facts functions take either |
+| `ANSWER_RULES` | `str` | the rules for whoever words an answer from the facts: instructions for an assistant or a tool server |
 | `ITALICA_T5` | read-only mapping | `"italy"`, `"northern"`, `"central"`, `"southern"` → `PowerLawThreshold` |
 | `MACROREGIONS` | read-only mapping | macroregion → set of region names (e-ITALICA spelling) |
 | `macroregion_of(region)` | function | region name or ISTAT region code (`8`, `"08"`) → macroregion, or `None` |
@@ -500,14 +502,14 @@ with Docker alone:
 
 ```bash
 uv run --group examples jupyter lab notebooks/
-make docker                    # the bench (3001), the MCP server (8775), the notebooks (8881)
+make docker                    # the bench (3001), the notebooks (8881)
 docker compose up notebooks    # the notebooks alone: http://localhost:8881
 make docker-bench              # the benchmark, in a container
 make down                      # stop and remove the containers
 ```
 
 `make help` lists every command. The containers are named after the library
-(`rainfall-thresholds-ui`, `-mcp`, `-notebooks`) and the ports clash with no
+(`rainfall-thresholds-ui`, `-notebooks`) and the ports clash with no
 sister library, so all of them run on one machine; for a second copy of this
 one, change the prefix and the ports (`make docker NAME=rt-dev TARATURA_PORT=3101 ...`).
 
@@ -538,12 +540,14 @@ library gives them as data, and checks the words.
   their sources) return plain dicts, with the unit in every key (`_mm`,
   `_mm_h`, `_h`, `_decades`), what the threshold was fitted on, and the rule
   that a threshold exceeded is not an alert.
-- **MCP server.** `pip install "rainfall-thresholds[mcp]"`, then
-  `rainfall-thresholds-mcp` on standard input and output, or over HTTP
-  (`--transport streamable-http`, port 8775, `/mcp`; `docker compose up mcp`).
-  Seven tools: `threshold`, `assess`, `fit`, `trust`, `margin`, `published`,
-  `check`. They compute only from what the call gives them: no network, no
-  live rain.
+- **For a tool server.** The library has no server of its own: whoever
+  builds an assistant or a tool server on it calls the functions directly,
+  one call per tool. Every argument is a plain JSON value (the times of a
+  series may be ISO 8601 strings), every answer a plain dict, and what the
+  library refuses is a `ValueError` that says what to pass instead.
+  `ANSWER_RULES` is the text to give the model as its instructions, and
+  `check_answer(text, facts)` checks its words before they are sent. They
+  compute only from what the call gives them: no network, no live rain.
 - **A check of the text.** `check_text(text, facts)` finds numbers invented,
   rounded the wrong way, or in the wrong unit: 30.9 mm written as 30.9 mm/h,
   the trap of every rainfall threshold. It knows that a number is a fact of
@@ -557,8 +561,7 @@ library gives them as data, and checks the words.
   and an [agent skill](https://agentengineering.it/rainfall-thresholds/skills/rainfall-thresholds/SKILL.md)
   with the traps a model falls into when it writes this code from memory.
 
-The base package still has no dependencies: the MCP SDK comes only with the
-`mcp` extra.
+The package has no dependencies.
 
 ## Roadmap: what is measured, what is open
 
