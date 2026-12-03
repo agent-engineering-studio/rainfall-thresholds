@@ -101,9 +101,13 @@ rain at the gauge) and 3,143 of IdroGEO.
   still separates on radar rain: AUC 0.85 on e-ITALICA, 0.73 on IdroGEO.
 - The bias factor of dpc-radar lowers the rain and does not change the
   order: the same landslides caught at the same alert share.
-- A threshold fitted on radar rain does not hold: alpha between 0.35 and
-  1.96 from one set and one macroregion to another. **No radar threshold
-  goes into the library.**
+- A threshold fitted on radar rain is not the gauge line: alpha between 0.35
+  and 1.96 from one set and one macroregion to another. Until 0.6 no radar
+  threshold went into the library. Since 0.7 (#33) the radar lines are
+  shipped next to the gauge lines, fitted on the e-ITALICA landslides and on
+  the IdroGEO landslides set off by rain, each with the bootstrap range of
+  alpha and beta (#34): where the landslides are few (central and southern
+  Italy) the range is wider than alpha itself, and the line says so.
 
 **What is not there:** a comparison at the same place (the radar is read at
 the landslide, the gauge is the nearest one), and samples that are not

@@ -25,12 +25,21 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from rainfall_thresholds.assess import rain_to_threshold
+from rainfall_thresholds.calibrated import ThresholdChoice, choose_threshold
 from rainfall_thresholds.check import check_text
-from rainfall_thresholds.events import latest_event, reconstruct_events, strongest_event
+from rainfall_thresholds.events import (
+    DryGap,
+    gap_at,
+    latest_event,
+    reconstruct_events,
+    seasonal_dry_gap,
+    strongest_event,
+)
 from rainfall_thresholds.fit import fit_threshold
 from rainfall_thresholds.italy import ITALICA_T5, macroregion_of
+from rainfall_thresholds.ladder import Ladder
 from rainfall_thresholds.regional import load_regional_catalogue
-from rainfall_thresholds.threshold import PowerLawThreshold
+from rainfall_thresholds.threshold import PowerLawThreshold, Rain
 from rainfall_thresholds.trust import EXPECTED_BELOW, calibration_of
 
 #: Where the official alert is. Every answer carries it.
@@ -50,8 +59,9 @@ ITALICA_EVENTS = {"italy": 5974, "northern": 2659, "central": 1890, "southern": 
 #: Meant for whoever builds an assistant or a tool server on these functions:
 #: give it to the model as its instructions, next to the functions as tools.
 ANSWER_RULES: str = f"""\
-Rainfall thresholds for shallow landslides in Italy (Caine power law, T5
-fitted on the e-ITALICA landslides, measured at rain gauges).
+Rainfall thresholds for shallow landslides in Italy (Caine power law, a
+ladder T1/T5/T10/T50 fitted on landslides: on rain gauges from e-ITALICA,
+on the DPC radar from e-ITALICA and IdroGEO).
 
 Rules for every answer:
 - Quote numbers only from the facts functions (threshold_facts, assess_facts,
@@ -60,11 +70,17 @@ Rules for every answer:
   differ by the duration.
 - Exceedance is in decades: +0.3 is twice the threshold intensity, +1 ten
   times, negative is below.
-- The thresholds are fitted on rain gauges. On radar or model rain the
-  comparison is not validated: say so.
+- Say which rain the series is (rain="gauges", "radar_sri", "merging"):
+  each rain has its own line. A line that is not calibrated for the place
+  or the rain says so in threshold.calibrated and threshold.reasons: repeat
+  the reason.
+- T5 is the line; the ladder says which rung an event passed (T1 lowest,
+  T50 highest) and, from the uncertainty of the fit, the lowest and highest
+  rung it may have passed. When they differ, say the answer is uncertain.
 - An hour not measured is null, never 0. A total with hours not measured is
   a lower bound.
-- Abruzzo and Molise use the threshold of central Italy.
+- A region with fewer than 100 landslides uses the line of its
+  macroregion (Abruzzo and Molise are in central Italy).
 - The threshold is not calibrated equally well everywhere: trust_facts says
   how it sits on the landslides of a region. Say it when the line is high or
   low there, or when the landslides are too few to tell.
@@ -74,8 +90,6 @@ Rules for every answer:
   protection and 112.
 - Before answering in words, pass your text and the facts to check_answer.
 """
-
-_GAUGE = "e-ITALICA v4 rain gauges (Brunetti et al. 2024, doi:10.5281/zenodo.14204473)"
 
 
 def resolve(region: str) -> str:
@@ -89,6 +103,22 @@ def resolve(region: str) -> str:
             f"(for example 'Calabria', 'Emilia-Romagna'), or one of {sorted(ITALICA_T5)}"
         )
     return found
+
+
+def _choose(region: str, rain: Rain) -> ThresholdChoice:
+    resolve(region)  # the same message for an unknown region as before
+    return choose_threshold(region, rain=rain)
+
+
+def _dry_gap(no_rain_break_hours: int | str) -> DryGap:
+    """``6`` or ``"seasonal"`` (48 h April-October, 96 h otherwise) -> the dry break."""
+    if no_rain_break_hours == "seasonal":
+        return seasonal_dry_gap
+    if isinstance(no_rain_break_hours, int) and not isinstance(no_rain_break_hours, bool):
+        return no_rain_break_hours
+    raise ValueError(
+        f"no_rain_break_hours must be a number of hours or 'seasonal', got {no_rain_break_hours!r}"
+    )
 
 
 def parse_series(
@@ -106,34 +136,65 @@ def parse_series(
     ]
 
 
-def _threshold(key: str, t: PowerLawThreshold) -> dict[str, Any]:
+def _threshold(c: ThresholdChoice) -> dict[str, Any]:
+    f = c.fitted
+    t5 = f.ladder["T5"]
     return {
-        "name": f"ITALICA_T5[{key!r}]",
-        "macroregion": key,
-        "alpha": t.alpha,
-        "beta": t.beta,
+        "name": f"T5, {f.rain}, {f.area}",
+        "area": f.area,
+        "level": f.level,
+        "rain": f.rain,
+        "alpha": t5.threshold.alpha,
+        "beta": t5.threshold.beta,
+        "alpha_range": list(t5.alpha_range),
+        "beta_range": list(t5.beta_range),
         "percentile": 5,
-        "fitted_on": _GAUGE,
-        "landslides": ITALICA_EVENTS[key],
+        "fitted_on": f.catalogue,
+        "period": f.period,
+        "landslides": f.n_events,
+        "calibrated": c.calibrated,
+        "reasons": list(c.reasons),
     }
 
 
-def threshold_facts(region: str, duration_h: float) -> dict[str, Any]:
-    """The rain the Italian T5 threshold asks for over ``duration_h`` hours."""
-    key = resolve(region)
-    t = ITALICA_T5[key]
+def _rungs(ladder: Ladder, duration_h: float) -> list[dict[str, Any]]:
+    out = []
+    for r in ladder.rungs:
+        low, high = r.intensity_range(duration_h)
+        out.append(
+            {
+                "rung": r.name,
+                "intensity_mm_h": round(r.threshold.intensity(duration_h), 2),
+                "cumulated_mm": round(r.threshold.cumulated(duration_h), 1),
+                "cumulated_low_mm": round(low * duration_h, 1),
+                "cumulated_high_mm": round(high * duration_h, 1),
+            }
+        )
+    return out
+
+
+def threshold_facts(region: str, duration_h: float, *, rain: Rain = "gauges") -> dict[str, Any]:
+    """The rain the T5 threshold asks for over ``duration_h`` hours, and the ladder.
+
+    The line is the one of :func:`~rainfall_thresholds.calibrated.choose_threshold`
+    for ``region`` and ``rain``: the region's own where it has enough
+    landslides, else its macroregion's, marked not calibrated.
+    """
+    c = _choose(region, rain)
+    t = c.threshold
     return {
         "region": region,
-        "threshold": _threshold(key, t),
+        "threshold": _threshold(c),
         "duration_h": duration_h,
         "intensity_mm_h": round(t.intensity(duration_h), 2),
         "cumulated_mm": round(t.cumulated(duration_h), 1),
+        "ladder": _rungs(c.ladder, duration_h),
         "rule": RULE,
     }
 
 
-def _event(e: Any, t: PowerLawThreshold) -> dict[str, Any]:
-    return {
+def _event(e: Any, t: PowerLawThreshold, ladder: Ladder | None = None) -> dict[str, Any]:
+    found = {
         "start": e.start.isoformat(),
         "end": e.end.isoformat(),
         "duration_h": e.duration_hours,
@@ -143,6 +204,27 @@ def _event(e: Any, t: PowerLawThreshold) -> dict[str, Any]:
         "exceedance_decades": round(t.exceedance(e.intensity_mm_h, e.duration_hours), 2),
         "unmeasured_h": e.unmeasured_hours,
     }
+    if ladder is not None:
+        reading = ladder.reading(e.intensity_mm_h, e.duration_hours)
+        found["ladder"] = {
+            "passed": reading.passed,
+            "at_least": reading.sure,
+            "at_most": reading.possible,
+            "certain": reading.certain,
+        }
+    return found
+
+
+def _rain_notes(c: ThresholdChoice, source: str | None) -> list[str]:
+    notes = list(c.reasons)
+    if c.rain == "gauges" and (source is None or "gauge" not in source.lower()):
+        notes.append(_NOT_GAUGE)
+    if c.rain == "radar_sri":
+        notes.append(
+            "The radar line is flat and uncertain: the radar loses intense short rain. "
+            "Read it as a measure on radar rain, not as the gauge line moved down."
+        )
+    return notes
 
 
 def assess_facts(
@@ -150,42 +232,41 @@ def assess_facts(
     region: str,
     *,
     source: str | None = None,
-    no_rain_break_hours: int = 6,
+    rain: Rain = "gauges",
+    no_rain_break_hours: int | str = 6,
     min_event_mm: float = 2.0,
 ) -> dict[str, Any]:
     """The rainfall events of an hourly series, and where the strongest stands.
 
     ``None`` in the series is an hour not measured; times are ``datetime`` or
-    ISO 8601 strings (:func:`parse_series`). ``source`` says where the rain
-    comes from; the thresholds are fitted on rain gauges, so rain from a radar
-    or a model is flagged.
+    ISO 8601 strings (:func:`parse_series`). ``rain`` is the rain the series
+    measures, and picks the line fitted on it; ``source`` is a free label of
+    where it comes from. ``no_rain_break_hours`` is a number of hours or
+    ``"seasonal"`` (:func:`~rainfall_thresholds.events.seasonal_dry_gap`).
+    The strongest event is placed on the ladder.
     """
-    key = resolve(region)
-    t = ITALICA_T5[key]
+    c = _choose(region, rain)
+    t = c.threshold
     events = reconstruct_events(
         parse_series(series),
-        no_rain_break_hours=no_rain_break_hours,
+        no_rain_break_hours=_dry_gap(no_rain_break_hours),
         min_event_mm=min_event_mm,
         source=source,
     )
     strongest = strongest_event(events, t)
     found: dict[str, Any] = {
         "region": region,
-        "threshold": _threshold(key, t),
+        "threshold": _threshold(c),
         "source": source,
+        "rain": rain,
         "events": [_event(e, t) for e in events],
-        "strongest": None if strongest is None else _event(strongest, t),
+        "strongest": None if strongest is None else _event(strongest, t, c.ladder),
         "above_threshold": None
         if strongest is None
         else t.exceedance(strongest.intensity_mm_h, strongest.duration_hours) > 0,
         "rule": RULE,
     }
-    notes = []
-    if source is None or "gauge" not in source.lower():
-        notes.append(
-            "The threshold is fitted on rain gauges. Rain from a radar or a model is not "
-            "gauge rain: the comparison is not validated."
-        )
+    notes = _rain_notes(c, source)
     if strongest is not None and strongest.unmeasured_hours:
         notes.append(
             f"{strongest.unmeasured_hours} hours of the event were not measured: its total "
@@ -248,9 +329,11 @@ def trust_facts(region: str) -> dict[str, Any]:
         "the line sits differently here"
         + (", but so few landslides would not show it." if c.events < 100 else "."),
     )
+    own = choose_threshold(c.region)
     return {
         "region": c.region,
-        "threshold": _threshold(c.macroregion, ITALICA_T5[c.macroregion]),
+        "threshold": _threshold(choose_threshold(c.macroregion)),
+        "regional_line": own.calibrated,
         "landslides": c.events,
         "below_threshold": c.below,
         "below_share_pct": round(100 * c.below_share, 1),
@@ -261,10 +344,19 @@ def trust_facts(region: str) -> dict[str, Any]:
         "fitted_to_h": c.duration_hours[1],
         "position": c.position,
         "reading": reading,
+        "reliability": c.reliability().as_dict(),
         "notes": [
             "This is how the line sits on the landslides of the past, at rain gauges. How "
             "often it is crossed with no landslide is not here: measure it on your own rain.",
             "Outside the durations it was fitted on, the line is extrapolated.",
+            *(
+                [
+                    f"{c.region} has a line of its own (threshold_facts): this is how the "
+                    f"line of {c.macroregion} Italy sits there."
+                ]
+                if own.calibrated
+                else []
+            ),
         ],
         "rule": RULE,
     }
@@ -276,7 +368,8 @@ def margin_facts(
     *,
     more_hours: Iterable[int] = (1, 3, 6),
     source: str | None = None,
-    no_rain_break_hours: int = 6,
+    rain: Rain = "gauges",
+    no_rain_break_hours: int | str = 6,
     min_event_mm: float = 2.0,
 ) -> dict[str, Any]:
     """The rain still needed to reach the threshold if the rain goes on.
@@ -286,15 +379,17 @@ def margin_facts(
     count starts from nothing. For each of ``more_hours``, what the threshold
     asks of the longer event and how much of it is still missing. Compare it
     with a forecast; it is not one. Times are ``datetime`` or ISO 8601
-    strings (:func:`parse_series`).
+    strings (:func:`parse_series`); ``rain`` and ``no_rain_break_hours`` as
+    in :func:`assess_facts`.
     """
-    key = resolve(region)
-    t = ITALICA_T5[key]
+    c = _choose(region, rain)
+    t = c.threshold
+    gap = _dry_gap(no_rain_break_hours)
     samples = sorted(parse_series(series), key=lambda sample: sample[0])
     last = latest_event(
         reconstruct_events(
             samples,
-            no_rain_break_hours=no_rain_break_hours,
+            no_rain_break_hours=gap,
             min_event_mm=min_event_mm,
             source=source,
         )
@@ -302,13 +397,14 @@ def margin_facts(
     going_on = (
         last is not None
         and bool(samples)
-        and samples[-1][0] - last.end < timedelta(hours=no_rain_break_hours)
+        and samples[-1][0] - last.end < timedelta(hours=gap_at(gap, samples[-1][0]))
     )
     event = last if going_on else None
     duration = 0.0 if event is None else event.duration_hours
     needed = rain_to_threshold(event, t, more_hours=more_hours)
+    dry = gap_at(gap, samples[-1][0]) if samples else gap_at(gap, datetime.min)
     notes = [
-        f"It supposes the rain does not stop: after {no_rain_break_hours} dry hours the "
+        f"It supposes the rain does not stop: after {dry} dry hours the "
         "event is over and the count starts again."
     ]
     if event is not None and event.unmeasured_hours:
@@ -316,12 +412,12 @@ def margin_facts(
             f"{event.unmeasured_hours} hours of the event were not measured: its total is a "
             "lower bound, and the rain still needed may be less."
         )
-    if source is None or "gauge" not in source.lower():
-        notes.append(_NOT_GAUGE)
+    notes += _rain_notes(c, source)
     return {
         "region": region,
-        "threshold": _threshold(key, t),
+        "threshold": _threshold(c),
         "source": source,
+        "rain": rain,
         "event": None if event is None else _event(event, t),
         "going_on": going_on,
         "needed": [
@@ -374,11 +470,11 @@ def published_facts(region: str) -> dict[str, Any]:
                 "license": origin.license,
             }
         )
-    ours = ITALICA_T5[c.macroregion]
+    ours = choose_threshold(c.region)
     return {
         "region": c.region,
         "published": published,
-        "this_package": {**_threshold(c.macroregion, ours), "at_24_h": _at_24_h(ours)},
+        "this_package": {**_threshold(ours), "at_24_h": _at_24_h(ours.threshold)},
         "notes": [
             "Different landslides, years and methods: two thresholds for the same region "
             "are not expected to be the same."
@@ -402,4 +498,7 @@ def check_answer(text: str, facts: Any, *, question: str = "") -> dict[str, Any]
     its unit; it does not prove the number is said of the right thing.
     """
     found = check_text(text, facts, question=question)
-    return {"misquotes": [asdict(m) for m in found], "faithful": not found}
+    return {
+        "misquotes": [{**asdict(m), "message": str(m)} for m in found],
+        "faithful": not found,
+    }

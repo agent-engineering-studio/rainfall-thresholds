@@ -1,6 +1,6 @@
 [project]
 name = "rainfall-thresholds"
-version = "0.6.0"
+version = "0.7.0"
 description = "Rainfall intensity-duration thresholds for shallow landslides (Caine power law, frequentist fitting)"
 readme = "README.md"
 keywords = ["landslide", "rainfall threshold", "intensity-duration", "caine", "hydrology", "natural hazards", "italy", "italica"]
@@ -21,7 +21,9 @@ classifiers = [
     "Programming Language :: Python :: 3.13",
     "Typing :: Typed",
 ]
-dependencies = []
+dependencies = [
+    "limen-common>=0.1.1",
+]
 
 [project.urls]
 Homepage = "https://github.com/agent-engineering-studio/rainfall-thresholds"
@@ -77,6 +79,7 @@ warn_redundant_casts = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 addopts = "--strict-markers"
 
 [tool.coverage.run]

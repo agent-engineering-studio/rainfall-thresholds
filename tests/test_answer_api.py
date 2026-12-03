@@ -45,7 +45,7 @@ def test_a_series_with_iso_times() -> None:
 
 def test_every_function_answers_with_facts_and_the_rule() -> None:
     t = threshold_facts("Abruzzo", 24)
-    assert t["threshold"]["macroregion"] == "central" and t["rule"] == RULE
+    assert t["threshold"]["area"] == "Abruzzo" and t["rule"] == RULE
     series: list[tuple[datetime | str, float | None]] = [
         ("2026-10-10T00:00Z", 20.0),
         ("2026-10-10T01:00Z", None),

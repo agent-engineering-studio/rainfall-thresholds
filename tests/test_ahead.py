@@ -187,7 +187,11 @@ def test_the_record_is_valid_and_carries_the_contract_numbers() -> None:
         "borders_unmeasured": True,
         "at_least": True,
         "rain_source": "rain gauge",
+        "threshold_rain": "gauges",
     }
+    import limen_common.record
+
+    assert limen_common.record.problems(record) == []
     assert record["reliability"]["reliable"] is False
     assert record["reliability"]["reasons"] == ["hours_not_measured", "borders_not_measured"]
     assert "not an alert" in record["notes"][0]

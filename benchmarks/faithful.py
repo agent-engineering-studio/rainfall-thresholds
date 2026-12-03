@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{case['id']}: {case['question']}")
         for answer in case["answers"]:
             total += 1
-            got = [[m.text, m.fault] for m in check_text(answer["text"], found_facts)]
+            got = [[m.said, m.fault] for m in check_text(answer["text"], found_facts)]
             ok = got == answer["expect"]
             wrong += not ok
             faults = ", ".join(f"{t} ({f})" for t, f in got) or "no fault"

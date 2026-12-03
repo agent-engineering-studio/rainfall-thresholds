@@ -101,3 +101,20 @@ def test_the_interval_takes_its_z() -> None:
     assert wide[0] < narrow[0] < 0.05 < narrow[1] < wide[1]
     with pytest.raises(ValueError, match="z"):
         c.interval(z=0.0)
+
+
+def test_the_calibration_on_the_shared_scale() -> None:
+    from limen_common import Level
+
+    aosta = calibration_of("Valle d'Aosta")
+    molise = calibration_of("Molise")
+    liguria = calibration_of("Marche")
+    assert aosta is not None and molise is not None and liguria is not None
+    assert aosta.reliability().level is Level.POOR
+    assert (
+        "high" in aosta.reliability().reasons[-1] and "11 of 68" in aosta.reliability().reasons[0]
+    )
+    assert molise.reliability().level is Level.FAIR
+    assert liguria.reliability().level is Level.GOOD and liguria.position == "as fitted"
+    low = calibration_of("Liguria")
+    assert low is not None and low.position == "low" and low.reliability().score == 0.0

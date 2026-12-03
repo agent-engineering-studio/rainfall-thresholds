@@ -108,8 +108,10 @@ dpc-radar at the point.
 - **A threshold fitted on radar rain does not hold.** The 5th percentile fit
   on the radar events of the landslides gives alpha 0.57 and beta 0.18 on
   e-ITALICA and alpha 0.42 and beta 0.19 on IdroGEO (T5 for Italy: 7.19 and
-  0.57), and between 0.35 and 1.96 from one macroregion to another. No radar
-  threshold goes into the library.
+  0.57), and between 0.35 and 1.96 from one macroregion to another. Until
+  0.6 no radar threshold went into the library; since 0.7 the radar lines
+  are fitted from this file (`benchmarks/fitted.py`), with their bootstrap
+  range, and marked `rain="radar_sri"`.
 
 **What it does not say.** The radar is read at the landslide and the gauge is
 the nearest one: not the same place. The durations of e-ITALICA come from
@@ -125,3 +127,22 @@ doi:10.5281/zenodo.18637608), from IdroGEO (ISPRA, CC BY-SA 4.0: "ISPRA –
 Regioni e Province Autonome. Inventario dei Fenomeni Franosi in Italia -
 IFFI. idrogeo.isprambiente.it") and from e-ITALICA v4 (CC BY 4.0,
 doi:10.5281/zenodo.14204473): the two files are CC BY-SA 4.0.
+
+## The stated trigger of the IdroGEO landslides (#35)
+
+`idrogeo-triggers.csv`, made by [`tools/idrogeo_triggers.py`](https://github.com/agent-engineering-studio/rainfall-thresholds/blob/main/tools/idrogeo_triggers.py)
+on 03/12/2026 with ispra-idrogeo 0.16.0: for each IdroGEO landslide of
+`radar-2018-2025-landslides.csv`, the trigger IFFI states
+(`ispra_idrogeo.triggers`: `rain`, `earthquake`, `works`, `other`, `unknown`)
+and whether rain is the only one. The events of IdroGEO (`eventi:`) carry no
+cause and are `unknown`.
+
+**What it says.** Of the 3,143 IdroGEO landslides, 460 are set off by rain
+(419 by rain alone), 59 by another physical cause, 5 by works and 2,619 say
+nothing (1,615 of them events, which never say). The radar lines of
+`rain="radar_sri"` take the e-ITALICA landslides and, of IdroGEO, only the
+ones set off by rain with a radar event: 366.
+
+**Licence.** Derived from IdroGEO (ISPRA, CC BY-SA 4.0: "ISPRA – Regioni e
+Province Autonome. Inventario dei Fenomeni Franosi in Italia - IFFI.
+idrogeo.isprambiente.it"): the file is CC BY-SA 4.0.

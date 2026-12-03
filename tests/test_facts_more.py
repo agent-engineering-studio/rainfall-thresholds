@@ -7,7 +7,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from rainfall_thresholds import ITALICA_T5
+from rainfall_thresholds import ITALICA_T5, choose_threshold
 from rainfall_thresholds.check import check_text
 from rainfall_thresholds.facts import RULE, margin_facts, published_facts, trust_facts
 
@@ -20,7 +20,8 @@ def _series(values: Sequence[float | None]) -> list[tuple[datetime, float | None
 
 def test_trust_facts_of_a_region_where_the_line_is_high() -> None:
     f = trust_facts("Valle d'Aosta")
-    assert f["threshold"]["macroregion"] == "northern"
+    assert f["threshold"]["area"] == "northern" and f["regional_line"] is False
+    assert f["reliability"]["level"] == "poor"
     assert (f["landslides"], f["below_threshold"]) == (68, 11)
     assert (f["below_share_pct"], f["expected_pct"]) == (16.2, 5.0)
     assert f["interval_pct"] == [9.3, 26.7]
@@ -34,6 +35,8 @@ def test_trust_facts_say_when_the_landslides_are_too_few_to_tell() -> None:
     assert f["region"] == "Molise" and f["landslides"] == 17 and f["position"] == "as fitted"
     assert "17 landslides" in f["reading"]
     assert trust_facts("Calabria")["position"] == "low"
+    assert trust_facts("Calabria")["regional_line"] is True
+    assert trust_facts("14")["reliability"]["level"] == "fair"
     with pytest.raises(ValueError, match="unknown region"):
         trust_facts("southern")  # a macroregion is not a place
 
@@ -46,7 +49,7 @@ def test_a_faithful_text_about_trust_passes_the_check() -> None:
 
 def test_margin_facts_of_an_event_still_going() -> None:
     f = margin_facts(_series([0.0, 0.0, 3.0, 4.0, 3.0]), "Calabria", source="rain gauge")
-    line = ITALICA_T5["southern"]
+    line = choose_threshold("Calabria").threshold
     assert f["event"]["total_mm"] == 10.0 and f["event"]["duration_h"] == 3.0
     assert f["going_on"] is True
     assert [n["more_h"] for n in f["needed"]] == [1, 3, 6]
@@ -67,7 +70,9 @@ def test_margin_facts_after_the_event_is_over_start_from_nothing() -> None:
         _series([5.0, 5.0] + [0.0] * 6), "Calabria", source="rain gauge", more_hours=(6,)
     )
     assert f["event"] is None and f["going_on"] is False
-    assert f["needed"][0]["needed_mm"] == round(ITALICA_T5["southern"].cumulated(6.0), 1)
+    assert f["needed"][0]["needed_mm"] == round(
+        choose_threshold("Calabria").threshold.cumulated(6.0), 1
+    )
 
 
 def test_margin_facts_flag_rain_that_is_not_gauge_rain_and_hours_not_measured() -> None:
@@ -85,8 +90,10 @@ def test_published_facts_of_a_region_with_a_threshold_of_its_own() -> None:
     assert "Vennari" in t["citation"] and t["url"].startswith("https://nhess")
     assert t["at_24_h"]["cumulated_mm"] == round(8.6 * 24**0.41, 1)
     assert f["this_package"]["at_24_h"]["cumulated_mm"] == round(
-        ITALICA_T5["southern"].cumulated(24), 1
+        choose_threshold("Calabria").threshold.cumulated(24), 1
     )
+    assert f["this_package"]["area"] == "Calabria"
+    assert ITALICA_T5["southern"] != choose_threshold("Calabria").threshold
     assert f["rule"] == RULE
 
 
