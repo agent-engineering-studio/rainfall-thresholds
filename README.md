@@ -1,11 +1,13 @@
 # rainfall-thresholds
 
 **How much rain does it take to set off a landslide?**
-A small, dependency-free Python library that answers that question with the
+A small Python library, with no dependency but its family's `limen-common`, that answers that question with the
 rainfall thresholds used in landslide science: turn an hourly rain-gauge
 series into rainfall events, compare them with a threshold, and fit your own
 threshold from past landslides. It ships ready-to-use thresholds for Italy,
-fitted on 5,974 real landslides.
+fitted on 5,974 real landslides at rain gauges and on 1,294 on the DPC radar:
+a ladder T1/T5/T10/T50 with its uncertainty, for every region with enough
+landslides.
 
 > **A threshold exceeded is not an alert.** It says the rain is like the rain
 > that triggered landslides before. The official alert in Italy is the
@@ -21,7 +23,7 @@ mark the hours it could not measure as `None`.
 [![PyPI](https://img.shields.io/pypi/v/rainfall-thresholds)](https://pypi.org/project/rainfall-thresholds/)
 [![docs](https://img.shields.io/badge/docs-agentengineering.it-blue)](https://agentengineering.it/rainfall-thresholds/)
 [![Python](https://img.shields.io/pypi/pyversions/rainfall-thresholds)](https://pypi.org/project/rainfall-thresholds/)
-[![Dependencies: none](https://img.shields.io/badge/dependencies-none-brightgreen)](https://github.com/agent-engineering-studio/rainfall-thresholds/blob/main/pyproject.toml)
+[![Dependencies: limen-common](https://img.shields.io/badge/dependencies-limen--common-brightgreen)](https://github.com/agent-engineering-studio/rainfall-thresholds/blob/main/pyproject.toml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](https://github.com/agent-engineering-studio/rainfall-thresholds/blob/main/LICENSE)
 
 <picture>
@@ -90,7 +92,7 @@ Below it: rain that very rarely did. That is all a threshold says, and it is
 why thresholds are at the heart of many landslide early-warning systems.
 
 This library gives you the three pieces around that line, in plain Python
-with no dependencies.
+with no dependency but `limen-common` (itself dependency-free).
 
 ## How it works
 
@@ -119,7 +121,9 @@ flowchart LR
 pip install rainfall-thresholds
 ```
 
-Python 3.12 or newer. No dependencies: not even NumPy.
+Python 3.12 or newer. One dependency, [`limen-common`](https://github.com/agent-engineering-studio/limen-common),
+the building blocks every Limen library shares (itself with no dependency):
+not even NumPy.
 
 ## Quick start
 
@@ -393,6 +397,51 @@ run. They are not the thresholds published by the e-ITALICA authors, who use
 their own method and partitions; they are what this package's method gives
 on their data.
 
+## Thresholds by rain and region, as a ladder
+
+A threshold is fitted on one rain. On radar rain the same law gives a line
+ten times lower than on gauges, so the package fits and ships lines **per
+rain** (`Rain`: `"gauges"`, `"radar_sri"`, `"merging"`) and **per area**:
+Italy, the three macroregions and every region with at least `MIN_EVENTS`
+(100) landslides. Each is a **ladder**, T1, T5, T10 and T50, with the 95 %
+bootstrap range of α and β.
+
+```python
+from rainfall_thresholds import choose_threshold
+
+c = choose_threshold("Liguria", rain="gauges")
+c.calibrated, c.fitted.n_events  # True, 1603: Liguria has a line of its own
+c.threshold.cumulated(24)  # 32.5 mm, the T5 line
+c.ladder["T5"].alpha_range  # (5.97, 7.67): the uncertainty of α
+
+m = choose_threshold("Molise")
+m.calibrated, m.reasons  # False, ("Molise has 17 landslides ... line of central Italy.",)
+
+choose_threshold("Calabria", rain="merging").reasons  # no line fitted on Merging rain: says so
+```
+
+| Rain | Fitted on | Period | Lines |
+|---|---|---|---|
+| `"gauges"` | e-ITALICA v4, the event at the nearest gauge | 1996-2021 | Italy, 3 macroregions, 15 regions |
+| `"radar_sri"` | IT-DPC-SRI at e-ITALICA landslides and IdroGEO landslides set off by rain | 2018-2025 | Italy, 3 macroregions, Liguria, Trentino-Alto Adige |
+| `"merging"` | none: 9 landslides | | the gauge line, `calibrated=False` |
+
+A region with fewer landslides gets the line of its macroregion, with
+`calibrated=False` and the reason, never silently. `event_against_threshold`
+refuses a line fitted on another rain than the series' (`rain=`), unless a
+`radar_gauge_factor` bridges a gauge line or you pass `allow_other_rain=True`.
+`EventAssessment.on(ladder)` says which rung an event passed and, within the
+uncertainty, the lowest and highest it may have passed.
+
+The radar lines are flat (β ≈ 0.2) and uncertain where the landslides are
+few: read them as a measure on radar rain, not as a gauge line moved down.
+Every number is refitted from the data in the repository by the tests
+(`benchmarks/fitted.py`).
+
+Events can be cut with a **seasonal dry gap**, as e-ITALICA's were:
+`reconstruct_events(series, no_rain_break_hours=seasonal_dry_gap, ...)`
+closes an event after 48 dry hours from April to October and 96 otherwise.
+
 ## Recipe: check a rain gauge
 
 Read an hourly CSV, find the current rainfall event and see where it stands:
@@ -435,8 +484,14 @@ rainfall part of a simple monitoring loop: a number to watch, not an alert.
 
 | Name | Kind | What it is |
 |---|---|---|
-| `PowerLawThreshold(alpha, beta)` | frozen dataclass | `I = α·D^(-β)`, with `.intensity(D)`, `.cumulated(D)`, `.exceedance(I, D)`, `.scaled(factor)` |
-| `reconstruct_events(series, *, no_rain_break_hours, min_event_mm, source=None)` | function | hourly `(datetime, mm or None)` pairs → `list[RainfallEvent]`; `None` is not measured |
+| `PowerLawThreshold(alpha, beta, rain=None)` | frozen dataclass | `I = α·D^(-β)`, with `.intensity(D)`, `.cumulated(D)`, `.exceedance(I, D)`, `.scaled(factor)`; `rain` is what it was fitted on |
+| `Rain`, `RAINS` | type, tuple | `"gauges"`, `"radar_sri"`, `"merging"` |
+| `reconstruct_events(series, *, no_rain_break_hours, min_event_mm, source=None)` | function | hourly `(datetime, mm or None)` pairs → `list[RainfallEvent]`; `None` is not measured; the gap may be a function of the hour |
+| `seasonal_dry_gap(when, *, warm_hours=48, cold_hours=96)` | function | the dry break of the season, for `no_rain_break_hours` |
+| `fit_ladder(events, *, percentiles=(1, 5, 10, 50), resamples=1000, confidence=0.95, seed=0, rain=None)` | function | `(D, I)` pairs → `Ladder` of `Rung`s with the bootstrap range of α and β |
+| `Ladder`, `Rung`, `LadderReading` | frozen dataclasses | `ladder["T5"]`, `.reading(I, D)` → `passed`, `sure`, `possible`, `excess_decades` |
+| `choose_threshold(region=None, *, rain="gauges")` | function | the line for a region and a rain → `ThresholdChoice`: `threshold`, `ladder`, `fitted`, `calibrated`, `reasons` |
+| `load_fitted()`, `FittedThreshold`, `MIN_EVENTS` | function, dataclass, int | every shipped line, by rain and area, with its catalogue, period and landslides |
 | `strongest_event(events, threshold)` | function | the event furthest above the threshold, or `None` |
 | `latest_event(events)` | function | the event that ended last, or `None` |
 | `RainfallEvent` | frozen dataclass | `start`, `end`, `duration_hours`, `total_mm`, `unmeasured_hours`, `source`, `.intensity_mm_h`, `.fully_measured` |
@@ -449,7 +504,7 @@ rainfall part of a simple monitoring loop: a number to watch, not an alert.
 | `Skill` | frozen dataclass | `caught`, `landslides`, `alerts`, `ordinary`, `unmeasured`; `.hit_rate`, `.alert_share`, `.discrimination`, `.alerts_per_caught` |
 | `auc(landslides, ordinary)` | function | Mann-Whitney AUC, ties count half |
 | `facts.threshold_facts`, `assess_facts`, `fit_facts`, `trust_facts`, `margin_facts`, `published_facts` | functions | the same answers as JSON-ready dicts, with units and the alert rule |
-| `check.check_text(text, facts, *, question="")` | function | numbers of a text that are invented, rounded or in the wrong unit → `list[Misquote]` |
+| `check.check_text(text, facts, *, question="", lang="en")` | function | numbers of a text that are invented, rounded or in the wrong unit → `list[Misquote]` (the shared checker of `limen_common.check`) |
 | `check_answer(text, facts, *, question="")` | function | the same as a JSON-ready dict: `misquotes`, `faithful` |
 | `parse_series(series)` | function | hourly `(datetime or ISO 8601 string, mm or None)` pairs → `datetime` pairs; the facts functions take either |
 | `ANSWER_RULES` | `str` | the rules for whoever words an answer from the facts: instructions for an assistant or a tool server |
@@ -458,8 +513,8 @@ rainfall part of a simple monitoring loop: a number to watch, not an alert.
 | `macroregion_of(region)` | function | region name or ISTAT region code (`8`, `"08"`) → macroregion, or `None` |
 | `ISTAT_REGIONS` | read-only mapping | ISTAT region code → region name |
 | `threshold_for(macroregion, thresholds=ITALICA_T5, *, default="italy")` | function | the threshold of a macroregion, or the default one |
-| `event_against_threshold(hours, threshold, *, no_rain_break_hours, min_event_mm, choice="latest", source=None, radar_gauge_factor=1.0)` | function | `{datetime: mm or None}` → `EventAssessment` or `None` |
-| `EventAssessment` | frozen dataclass | `event`, `threshold`, `borders_unmeasured`; `.threshold_mm_h`, `.threshold_mm`, `.ratio`, `.excess_decades`, `.at_least` |
+| `event_against_threshold(hours, threshold, *, no_rain_break_hours, min_event_mm, choice="latest", source=None, radar_gauge_factor=1.0, rain=None, allow_other_rain=False)` | function | `{datetime: mm or None}` → `EventAssessment` or `None`; refuses a line of another rain |
+| `EventAssessment` | frozen dataclass | `event`, `threshold`, `borders_unmeasured`; `.threshold_mm_h`, `.threshold_mm`, `.ratio`, `.excess_decades`, `.at_least`, `.on(ladder)` |
 | `cumulate(hours, end, *, windows_hours)` | function | the totals of the last N hours → `{N: WindowTotal}`; no total when an hour is not measured |
 | `caine_excess(event, threshold, *, radar_gauge_factor=1.0)` | function | decades above the line, zero on or below it |
 | `api_kohler_linsley(daily_precip_mm, *, decay_k, initial=0.0)` | function | the Antecedent Precipitation Index, mm |
@@ -467,7 +522,7 @@ rainfall part of a simple monitoring loop: a number to watch, not an alert.
 | `rain_to_threshold(event, threshold, *, more_hours, radar_gauge_factor=1.0)` | function | the rain still needed to reach the line if the event goes on → `{hours: mm}`; not a forecast |
 | `relative_total(hours, end, *, window_hours, reference_mm, saturation, reduction=0.0, longer_references_mm=None)` | function | the last hours against the place's own climatological reference, 0..1; `None` when no hour was read |
 | `EventAssessment.as_record(*, where, licence)` | method | the assessment as a fact of `opendata-record/v2`, a plain dict |
-| `CALIBRATION`, `calibration_of(region)` | mapping, function | how the line sits on the landslides of each region → `Calibration`: `events`, `below`, `.below_share`, `.interval()`, `.position` (`"high"`, `"low"`, `"as fitted"`), `duration_hours` |
+| `CALIBRATION`, `calibration_of(region)` | mapping, function | how the line sits on the landslides of each region → `Calibration`: `events`, `below`, `.below_share`, `.interval()`, `.position` (`"high"`, `"low"`, `"as fitted"`), `.reliability()` (a `limen_common.Reliability`), `duration_hours` |
 | `load_regional_catalogue()` | function | published regional thresholds with their sources → `RegionalCatalogue` of `RegionalThreshold` and `Source` |
 | `RainSource` | `typing.Protocol` | `hourly(points, start, end) -> dict[datetime, list[float or None]]`: what can feed the package |
 | `point_series(rain, index)` | function | the series of one point out of `RainSource.hourly` |
@@ -561,7 +616,7 @@ library gives them as data, and checks the words.
   and an [agent skill](https://agentengineering.it/rainfall-thresholds/skills/rainfall-thresholds/SKILL.md)
   with the traps a model falls into when it writes this code from memory.
 
-The package has no dependencies.
+The package depends on `limen-common` only.
 
 ## Roadmap: what is measured, what is open
 
@@ -572,7 +627,9 @@ says what each phase measured.
 - **Done:** the benchmark (#5), the strongest event and hours not measured
   (#6), the functions to measure a threshold (#7), the AI layer (#9), the
   calibration bench, Try it and `publiccode.yml` (#10), notebooks and Docker
-  (#14), the rule that the package depends on no sister library (#21).
+  (#14), the rule that the package depends on no sister library (#21), lines
+  per rain (#33), the ladder with its uncertainty (#34), regional lines and
+  the "not calibrated" flag (#35), `limen-common` (#36).
 - **A pilot on 2026** ([`benchmarks/measures/`](https://github.com/agent-engineering-studio/rainfall-thresholds/tree/main/benchmarks/measures)):
   on 9 dated landslides and Limen's archive of DPC frames, the «Merging»
   caught 7 of 9 with 9.4 alerts per landslide caught; the radar alone 8 of 9
@@ -580,8 +637,10 @@ says what each phase measured.
 - **The measure from 2018 to 2025** ([`benchmarks/measures/`](https://github.com/agent-engineering-studio/rainfall-thresholds/tree/main/benchmarks/measures)):
   on the radar history and 4,200 dated landslides, the rain is above T5 at
   the gauge for 95.6 % of the same landslides and on the radar for 66.0 %.
-  The threshold still separates on radar rain (AUC 0.85 and 0.73), and a
-  threshold fitted on radar rain does not hold: none goes in.
+  The threshold still separates on radar rain (AUC 0.85 and 0.73). Since
+  0.7 the lines fitted on radar rain are shipped (`rain="radar_sri"`), with
+  the bootstrap range that shows how far they hold: wide where the
+  landslides are few.
 - **Open, and measured in Limen, not here:** the numbers of
   [limen#243](https://github.com/agent-engineering-studio/limen/issues/243)
   recomputed with `measure` (#7); `strongest_event` against the

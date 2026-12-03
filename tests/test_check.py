@@ -21,7 +21,7 @@ FACTS = {
 
 
 def faults(text: str, question: str = "") -> list[tuple[str, str]]:
-    return [(m.text, m.fault) for m in check_text(text, FACTS, question=question)]
+    return [(m.said, m.fault) for m in check_text(text, FACTS, question=question)]
 
 
 def test_a_faithful_text_passes() -> None:
@@ -39,7 +39,7 @@ def test_fewer_decimals_and_round_numbers_are_fine() -> None:
 
 def test_a_total_written_as_an_intensity_is_a_unit_fault() -> None:
     got = check_text("the threshold asks 30.9 mm/h", FACTS)
-    assert got == [Misquote("30.9 mm/h", "mm/h", "unit", "strongest.needed_mm = 30.9 mm")]
+    assert got == [Misquote("30.9 mm/h", "unit", "mm/h", "strongest.needed_mm", 30.9)]
 
 
 def test_invented_and_badly_rounded_numbers() -> None:
@@ -58,12 +58,22 @@ def test_numbers_of_the_question_are_not_checked() -> None:
 
 def test_parse_number() -> None:
     assert parse_number("1,603") == (1603.0, 0)
-    assert parse_number("2,5") == (2.5, 1)
-    assert parse_number("1.603,5") == (1603.5, 1)
-    assert parse_number("1.234.567") == (1234567.0, 0)
+    assert parse_number("2,5", "it") == (2.5, 1)
+    assert parse_number("1.603,5", "it") == (1603.5, 1)
+    assert parse_number("1.234.567", "it") == (1234567.0, 0)
     assert parse_number("0.506") == (0.506, 3)
     assert parse_number("1.603") == (1.603, 3)
     assert parse_number("\u22120.65") == (-0.65, 2)
+    with pytest.raises(ValueError, match="not one number"):
+        parse_number("2 and 3")
+
+
+def test_the_aliases_are_the_shared_checker() -> None:
+    import limen_common.check
+
+    assert Misquote is limen_common.check.Misquote
+    # Digits inside text facts (an ISO time) are not figures: "12" is invented.
+    assert faults("it began at 12 o'clock") == [("12", "invented")]
 
 
 def test_facts_of_reads_units_from_keys() -> None:

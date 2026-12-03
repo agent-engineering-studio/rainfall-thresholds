@@ -11,20 +11,64 @@ hour adds no rain and does not count towards the dry break, so a gap never
 splits an event on its own; the event counts it in ``unmeasured_hours``, and
 its total is then a lower bound.
 
-This is a simplified reconstruction: Melillo et al. also vary the dry gap
-with the season and separate sub-events within a rainfall period. Use their
-CTRL-T tool when the reconstruction itself is what you are studying.
+The dry break can follow the season, as in Melillo et al. (2015, 2018):
+pass :func:`seasonal_dry_gap` (or any function of the hour) as
+``no_rain_break_hours``, and a dry spell closes an event only when it is as
+long as the gap of the season it falls in. The e-ITALICA events the Italian
+thresholds are fitted on were reconstructed this way (CTRL-T), so a seasonal
+gap reads the rain as the thresholds were made from it; a short fixed gap
+(6 hours) splits a long rainfall period into more, shorter events.
+
+This is still a simplified reconstruction: Melillo et al. also separate
+sub-events within a rainfall period. Use their CTRL-T tool when the
+reconstruction itself is what you are studying.
 """
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from rainfall_thresholds.threshold import PowerLawThreshold
+
+
+#: Months of the warm season for :func:`seasonal_dry_gap`: April to October.
+WARM_MONTHS: frozenset[int] = frozenset(range(4, 11))
+
+#: The dry break: a number of hours, or a function of the hour that gives it.
+DryGap = int | Callable[[datetime], int]
+
+
+def seasonal_dry_gap(
+    when: datetime,
+    *,
+    warm_hours: int = 48,
+    cold_hours: int = 96,
+    warm_months: frozenset[int] = WARM_MONTHS,
+) -> int:
+    """The dry hours that close an event at ``when``: shorter in the warm season.
+
+    The defaults are the two dry periods of CTRL-T for Italy (Melillo et al.
+    2015, 2018): 48 hours in the warm season (April to October), when the
+    ground dries fast, and 96 in the cold one. The month is read from
+    ``when`` as given: pass local times, or UTC, as long as it is the same
+    for every hour. Pass it to :func:`reconstruct_events` as
+    ``no_rain_break_hours``.
+    """
+    if warm_hours < 1 or cold_hours < 1:
+        raise ValueError(f"the gaps must be >= 1 hour, got {warm_hours} and {cold_hours}")
+    return warm_hours if when.month in warm_months else cold_hours
+
+
+def gap_at(no_rain_break_hours: DryGap, when: datetime) -> int:
+    """The dry break in force at ``when``, checked: an int of 1 or more."""
+    gap = no_rain_break_hours(when) if callable(no_rain_break_hours) else no_rain_break_hours
+    if isinstance(gap, bool) or not isinstance(gap, int) or gap < 1:
+        raise ValueError(f"no_rain_break_hours must be an int >= 1, got {gap!r}")
+    return gap
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,7 +102,7 @@ class RainfallEvent:
 def reconstruct_events(
     series: Iterable[tuple[datetime, float | None]],
     *,
-    no_rain_break_hours: int,
+    no_rain_break_hours: DryGap,
     min_event_mm: float,
     source: str | None = None,
 ) -> list[RainfallEvent]:
@@ -68,10 +112,13 @@ def reconstruct_events(
     without gaps: a dry hour must be in the series as ``0``, an hour not
     measured as ``None``. ``source`` labels the events (the Italian
     thresholds are fitted on rain gauges, so it matters where the rain comes
-    from); it is carried, never interpreted.
+    from); it is carried, never interpreted. ``no_rain_break_hours`` is a
+    number of hours, or a function of the hour such as
+    :func:`seasonal_dry_gap`: a dry spell closes the event when it reaches
+    the gap in force at its last dry hour.
     """
-    if no_rain_break_hours < 1:
-        raise ValueError(f"no_rain_break_hours must be >= 1, got {no_rain_break_hours}")
+    if not callable(no_rain_break_hours):
+        gap_at(no_rain_break_hours, datetime.min)  # checked once, before any data
     samples = sorted(series, key=lambda s: s[0])
     events: list[RainfallEvent] = []
     first: datetime | None = None
@@ -103,7 +150,7 @@ def reconstruct_events(
             pending = 0
         else:
             dry += 1
-            if dry >= no_rain_break_hours and first is not None:
+            if first is not None and dry >= gap_at(no_rain_break_hours, when):
                 close()
                 first, last, total, unmeasured, pending = None, None, 0.0, 0, 0
     close()

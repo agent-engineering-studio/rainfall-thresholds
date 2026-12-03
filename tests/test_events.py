@@ -141,3 +141,57 @@ def test_the_strongest_event_is_the_storm_not_the_drizzle_after_it() -> None:
 def test_ties_go_to_the_event_that_ended_last() -> None:
     same = events([4, *[0] * 6, 4])
     assert strongest_event(same, ITALICA_T5["italy"]) is same[1]
+
+
+def test_the_seasonal_gap_is_shorter_in_the_warm_season() -> None:
+    from rainfall_thresholds import seasonal_dry_gap
+
+    assert seasonal_dry_gap(datetime(2026, 4, 1, tzinfo=UTC)) == 48
+    assert seasonal_dry_gap(datetime(2026, 10, 31, tzinfo=UTC)) == 48
+    assert seasonal_dry_gap(datetime(2026, 11, 1, tzinfo=UTC)) == 96
+    assert seasonal_dry_gap(datetime(2026, 3, 31, tzinfo=UTC)) == 96
+    assert seasonal_dry_gap(datetime(2026, 1, 1), warm_hours=12, cold_hours=24) == 24
+    with pytest.raises(ValueError, match="gaps"):
+        seasonal_dry_gap(T0, warm_hours=0)
+
+
+def test_a_gap_can_follow_the_hour() -> None:
+    from rainfall_thresholds import seasonal_dry_gap
+
+    rain = [5.0, *[0.0] * 60, 5.0]  # 60 dry hours
+    summer = [(T0 + timedelta(hours=i), v) for i, v in enumerate(rain)]
+    winter = [
+        (datetime(2026, 1, 5, tzinfo=UTC) + timedelta(hours=i), v) for i, v in enumerate(rain)
+    ]
+    kw = {"no_rain_break_hours": seasonal_dry_gap, "min_event_mm": 2.0}
+    assert len(reconstruct_events(summer, **kw)) == 2  # type: ignore[arg-type]
+    assert len(reconstruct_events(winter, **kw)) == 1  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="no_rain_break_hours"):
+        reconstruct_events(hourly([1, 0]), no_rain_break_hours=lambda _: 0, min_event_mm=0.0)
+
+
+@pytest.mark.parametrize(
+    ("name", "fixed", "seasonal"),
+    [
+        # The storm goes on after six dry hours: the seasonal gap keeps it whole.
+        ("melito-srt1.csv", [(35.0, 165.7)], [(44.0, 166.4)]),
+        ("bagaladi-srt1.csv", [(22.0, 103.8)], [(36.0, 103.9)]),
+        # The drizzle after the storm is part of it, not an event of its own.
+        ("melito-then-drizzle.csv", [(8.0, 109.4), (2.0, 2.5)], [(16.0, 111.9)]),
+        ("melito-gap.csv", [(8.0, 59.6)], [(8.0, 59.6)]),
+    ],
+)
+def test_the_seasonal_gap_on_the_benchmark_series(
+    name: str, fixed: list[tuple[float, float]], seasonal: list[tuple[float, float]]
+) -> None:
+    from benchmarks.faithful import _series
+    from rainfall_thresholds import seasonal_dry_gap
+
+    series = _series(name)
+
+    def read(gap: object) -> list[tuple[float, float]]:
+        got = reconstruct_events(series, no_rain_break_hours=gap, min_event_mm=2.0)  # type: ignore[arg-type]
+        return [(e.duration_hours, round(e.total_mm, 1)) for e in got]
+
+    assert read(6) == fixed
+    assert read(seasonal_dry_gap) == seasonal

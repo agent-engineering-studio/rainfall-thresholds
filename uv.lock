@@ -1455,6 +1455,15 @@ wheels = [
 ]
 
 [[package]]
+name = "limen-common"
+version = "0.1.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/71/1d/af5160b3505dff66bb9709aab2b9e61badc1d66a6c466cabd9cd94c54265/limen_common-0.1.1.tar.gz", hash = "sha256:446623e28bdf1cc6c3637501b3cbd3c02f9a5d71396f8d58ab83cf42fdb73306", size = 39171, upload-time = "2026-12-02T18:04:48.541Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ca/eb/082588538b9ffb9c999df2ab1460958a254de0bc3b82b1c211d1969a8f8c/limen_common-0.1.1-py3-none-any.whl", hash = "sha256:7240e8c0da7e58183aa4c342f84e95a27d9f9912e2951479dd2234676f1c10c1", size = 43455, upload-time = "2026-12-02T18:04:47.353Z" },
+]
+
+[[package]]
 name = "markdown"
 version = "3.11.2"
 source = { registry = "https://pypi.org/simple" }
@@ -2396,8 +2405,11 @@ wheels = [
 
 [[package]]
 name = "rainfall-thresholds"
-version = "0.6.0"
+version = "0.7.0"
 source = { editable = "." }
+dependencies = [
+    { name = "limen-common" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -2421,6 +2433,7 @@ examples = [
 ]
 
 [package.metadata]
+requires-dist = [{ name = "limen-common", specifier = ">=0.1.1" }]
 
 [package.metadata.requires-dev]
 dev = [

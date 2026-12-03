@@ -14,6 +14,9 @@ them again from the catalogue. :meth:`Calibration.interval` is the range the
 real share can be in, given how many landslides there are (a Wilson score
 interval), and :attr:`Calibration.position` reads it against the 5 %.
 
+:meth:`Calibration.reliability` puts the same answer on the scale every
+Limen library shares (:class:`limen_common.Reliability`).
+
 This says how the line sits on the landslides of the past, at rain gauges.
 It does not say how often it is crossed without a landslide: that is
 :mod:`rainfall_thresholds.measure`, on the caller's own rain.
@@ -25,6 +28,8 @@ import math
 from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Literal
+
+from limen_common import Reliability
 
 from rainfall_thresholds.italy import ISTAT_REGIONS
 
@@ -79,6 +84,33 @@ class Calibration:
         if high < EXPECTED_BELOW:
             return "low"
         return "as fitted"
+
+    def reliability(self, *, enough: int = 100) -> Reliability:
+        """How far to trust the line in this region, on the shared scale.
+
+        The calibration answers in a word, so the score is the start of the
+        level that word means (:data:`limen_common.reliability.LEVEL_CUTOFFS`):
+
+        - ``"as fitted"`` with at least ``enough`` landslides: 0.7, "good";
+        - ``"as fitted"`` with fewer: 0.4, "fair": nothing says the line is
+          off, but so few landslides would not show it;
+        - ``"high"`` or ``"low"``: 0.0, "poor": the line is off here.
+
+        The reasons say which, with the numbers.
+        """
+        low, high = self.interval()
+        counts = (
+            f"{self.below} of {self.events} landslides of {self.region} are below the "
+            f"{self.macroregion} line ({100 * self.below_share:.1f} %, 95 % range "
+            f"{100 * low:.1f}-{100 * high:.1f} %), against {100 * EXPECTED_BELOW:g} % expected"
+        )
+        if self.position != "as fitted":
+            return Reliability.of(0.0, counts, f"the line is {self.position} here")
+        if self.events < enough:
+            return Reliability.of(
+                0.4, counts, f"fewer than {enough} landslides: an offset would not show"
+            )
+        return Reliability.of(0.7, counts)
 
 
 _TABLE: tuple[tuple[str, str, int, int, tuple[float, float]], ...] = (

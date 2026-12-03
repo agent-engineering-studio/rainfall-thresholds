@@ -43,14 +43,17 @@ MACROREGIONS: MappingProxyType[str, frozenset[str]] = MappingProxyType(
     }
 )
 
-#: T5 thresholds, ``I = alpha * D^(-beta)`` (mm/h, hours). ``"italy"`` is the
-#: national fit; the others use the regions in :data:`MACROREGIONS`.
+#: T5 thresholds, ``I = alpha * D^(-beta)`` (mm/h, hours), on rain gauges.
+#: ``"italy"`` is the national fit; the others use the regions in
+#: :data:`MACROREGIONS`. The ladder of each, with the range of alpha and beta,
+#: and the lines of the regions with enough landslides, are in
+#: :mod:`rainfall_thresholds.calibrated`.
 ITALICA_T5: MappingProxyType[str, PowerLawThreshold] = MappingProxyType(
     {
-        "italy": PowerLawThreshold(alpha=7.193, beta=0.5685),  # 5,974 events
-        "northern": PowerLawThreshold(alpha=6.400, beta=0.5134),  # 2,659 events
-        "central": PowerLawThreshold(alpha=7.953, beta=0.6085),  # 1,890 events
-        "southern": PowerLawThreshold(alpha=8.754, beta=0.6449),  # 1,425 events
+        "italy": PowerLawThreshold(alpha=7.193, beta=0.5685, rain="gauges"),  # 5,974 events
+        "northern": PowerLawThreshold(alpha=6.400, beta=0.5134, rain="gauges"),  # 2,659 events
+        "central": PowerLawThreshold(alpha=7.953, beta=0.6085, rain="gauges"),  # 1,890 events
+        "southern": PowerLawThreshold(alpha=8.754, beta=0.6449, rain="gauges"),  # 1,425 events
     }
 )
 

@@ -8,13 +8,16 @@ hour **not measured**. Not measured is never read as zero:
   stops before the dry break closes it, or starts after it began), is a lower
   bound: :attr:`EventAssessment.at_least`.
 
-The Italian thresholds are fitted on rain gauges. Rain from a radar is not the
-same quantity: where the two were measured together, pass their ratio as
-``radar_gauge_factor`` and the threshold is lowered by it. The factor is a
-plain number of the caller's, with no default other than 1 (no correction):
-it depends on the radar product, the place and the years
+A threshold is fitted on one rain (:attr:`PowerLawThreshold.rain`), and a
+series measures one rain. :func:`event_against_threshold` refuses to compare
+the two when they differ: take the line fitted on the rain of the series
+(:func:`~rainfall_thresholds.calibrated.choose_threshold`). Where there is
+none, and the gauge and radar rain were measured together, pass their ratio
+as ``radar_gauge_factor`` and the gauge threshold is lowered by it. The factor
+is a plain number of the caller's, with no default other than 1 (no
+correction): it depends on the radar product, the place and the years
 (``benchmarks/measures`` has one measure of it, 0.68 on triggering events,
-2018-2025).
+2018-2025). ``allow_other_rain=True`` compares anyway, knowingly.
 
 Moved from Limen (``core/pioggia_frane.py``, ``core/scoring/caine.py``);
 parity tests keep the numbers the same.
@@ -25,16 +28,21 @@ from __future__ import annotations
 import math
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any, Literal
 
+from limen_common.record import Category, Fact, Flag, MadeBy, Quantity, Source, Time, Trust
+
 from rainfall_thresholds.events import (
+    DryGap,
     RainfallEvent,
+    gap_at,
     latest_event,
     reconstruct_events,
     strongest_event,
 )
-from rainfall_thresholds.threshold import PowerLawThreshold
+from rainfall_thresholds.ladder import Ladder, LadderReading
+from rainfall_thresholds.threshold import RAINS, PowerLawThreshold, Rain
 
 
 @dataclass(frozen=True, slots=True)
@@ -133,85 +141,92 @@ class EventAssessment:
         """``True`` when the measured rain is a lower bound of the real one."""
         return self.event.unmeasured_hours > 0 or self.borders_unmeasured
 
+    def on(self, ladder: Ladder) -> LadderReading:
+        """Where the event sits on ``ladder``: the rung passed, and the range of it.
+
+        The ladder is used as given: it is not lowered by a radar/gauge
+        factor. Pass the ladder fitted on the rain of the series
+        (:attr:`~rainfall_thresholds.calibrated.ThresholdChoice.ladder`).
+        """
+        return ladder.reading(self.event.intensity_mm_h, self.event.duration_hours)
+
     def as_record(self, *, where: Mapping[str, Any] | None, licence: str) -> dict[str, Any]:
         """The assessment as a fact of ``opendata-record/v2``, a plain dict.
 
-        The record format the libraries of the family exchange. ``where`` is
-        a GeoJSON geometry (or ``None``) and ``licence`` the licence of the
-        rain: an assessment knows neither. The source of the record is the
-        event's ``source`` label, which must be there. An hour is labelled by
-        its end, so the record's time begins an hour before the event's
-        first. No name in it says more than a measure against a line.
+        The record format the libraries of the family exchange, built with
+        :mod:`limen_common.record`. ``where`` is a GeoJSON geometry (or
+        ``None``) and ``licence`` the licence of the rain: an assessment knows
+        neither. The source of the record is the event's ``source`` label,
+        which must be there. An hour is labelled by its end, so the record's
+        time begins an hour before the event's first. No name in it says more
+        than a measure against a line.
         """
         event = self.event
         if not event.source:
             raise ValueError("a record needs the source of the rain: give `source` to the event")
         from rainfall_thresholds import __version__
 
-        return {
-            "schema": "opendata-record/v2",
-            "kind": "fact",
-            "question": "How does this rainfall event compare with the threshold at its duration?",
-            "headline": "ratio",
-            "source": {"name": event.source, "licence": licence},
-            "made_by": {"name": "rainfall-thresholds", "version": __version__},
-            "time": {
-                "first": _utc(event.start - timedelta(hours=1)),
-                "last": _utc(event.end),
-                "exact": True,
-            },
-            "where": None if where is None else dict(where),
-            "reliability": {
-                "reliable": not self.at_least,
-                "method": "every hour of the event and of the dry break around it was measured",
-                "reasons": [
+        values: dict[str, Quantity | Flag | Category] = {
+            "duration": Quantity(event.duration_hours, "h"),
+            "total": Quantity(event.total_mm, "mm"),
+            "intensity": Quantity(event.intensity_mm_h, "mm/h"),
+            "threshold_intensity": Quantity(self.threshold_mm_h, "mm/h"),
+            "threshold_total": Quantity(self.threshold_mm, "mm"),
+            "threshold_alpha": Quantity(self.threshold.alpha, "mm/h"),
+            "threshold_beta": Quantity(self.threshold.beta, "1"),
+            "ratio": Quantity(
+                self.ratio,
+                "1",
+                "event intensity over threshold intensity; above 1 is above the line",
+            ),
+            "excess_decades": Quantity(self.excess_decades, "1", "log10 of ratio"),
+            "unmeasured_hours": Quantity(event.unmeasured_hours, "h"),
+            "borders_unmeasured": Flag(self.borders_unmeasured),
+            "at_least": Flag(
+                self.at_least, "true: the measured rain is a lower bound of the real one"
+            ),
+            "rain_source": Category(event.source, "label given by the caller"),
+        }
+        if self.threshold.rain is not None:
+            values["threshold_rain"] = Category(
+                self.threshold.rain,
+                "rainfall_thresholds.Rain",
+                meaning="rain the line was fitted on",
+            )
+        return Fact(
+            source=Source(name=event.source, licence=licence),
+            made_by=MadeBy("rainfall-thresholds", __version__),
+            time=Time.window(event.start - timedelta(hours=1), event.end, exact=True),
+            where=where,
+            reliability=Trust(
+                method="every hour of the event and of the dry break around it was measured",
+                reliable=not self.at_least,
+                reasons=(
                     *(["hours_not_measured"] if event.unmeasured_hours else []),
                     *(["borders_not_measured"] if self.borders_unmeasured else []),
-                ],
-            },
-            "values": {
-                "duration": {"value": event.duration_hours, "unit": "h"},
-                "total": {"value": event.total_mm, "unit": "mm"},
-                "intensity": {"value": event.intensity_mm_h, "unit": "mm/h"},
-                "threshold_intensity": {"value": self.threshold_mm_h, "unit": "mm/h"},
-                "threshold_total": {"value": self.threshold_mm, "unit": "mm"},
-                "threshold_alpha": {"value": self.threshold.alpha, "unit": "mm/h"},
-                "threshold_beta": {"value": self.threshold.beta, "unit": "1"},
-                "ratio": {
-                    "value": self.ratio,
-                    "unit": "1",
-                    "meaning": "event intensity over threshold intensity; "
-                    "above 1 is above the line",
-                },
-                "excess_decades": {
-                    "value": self.excess_decades,
-                    "unit": "1",
-                    "meaning": "log10 of ratio",
-                },
-                "unmeasured_hours": {"value": event.unmeasured_hours, "unit": "h"},
-                "borders_unmeasured": {"value": self.borders_unmeasured},
-                "at_least": {
-                    "value": self.at_least,
-                    "meaning": "true: the measured rain is a lower bound of the real one",
-                },
-                "rain_source": {"value": event.source, "scheme": "label given by the caller"},
-            },
-            "notes": [
+                ),
+            ),
+            question="How does this rainfall event compare with the threshold at its duration?",
+            headline="ratio",
+            values=values,
+            notes=(
                 "A threshold exceeded is not an alert. The official alert is the criticality "
-                "bulletin of the Dipartimento della Protezione Civile."
-            ],
-        }
+                "bulletin of the Dipartimento della Protezione Civile.",
+            ),
+        ).to_dict()
 
 
 def event_against_threshold(
     hours: Mapping[datetime, float | None],
     threshold: PowerLawThreshold,
     *,
-    no_rain_break_hours: int,
+    no_rain_break_hours: DryGap,
     min_event_mm: float,
     choice: Literal["latest", "strongest"] = "latest",
     source: str | None = None,
     radar_gauge_factor: float = 1.0,
+    rain: Rain | None = None,
+    allow_other_rain: bool = False,
 ) -> EventAssessment | None:
     """The rainfall event of an hourly series, against the threshold at its duration.
 
@@ -220,9 +235,15 @@ def event_against_threshold(
     ``choice`` takes the one that ended last or the one furthest above the
     threshold (:func:`~rainfall_thresholds.events.strongest_event`). ``None``
     when the series has no event.
+
+    ``rain`` is the rain the series measures. When both it and
+    ``threshold.rain`` are given and differ, the comparison is refused
+    (``ValueError``), unless ``allow_other_rain=True`` or a
+    ``radar_gauge_factor`` bridges a gauge threshold to radar or Merging rain.
     """
     if choice not in ("latest", "strongest"):
         raise ValueError(f"choice must be 'latest' or 'strongest', got {choice!r}")
+    _check_rain(threshold, rain, radar_gauge_factor, allow_other_rain)
     applied = _for_radar(threshold, radar_gauge_factor)
     events = reconstruct_events(
         hours.items(),
@@ -233,8 +254,10 @@ def event_against_threshold(
     event = strongest_event(events, applied) if choice == "strongest" else latest_event(events)
     if event is None:
         return None
-    borders = [event.start - timedelta(hours=k) for k in range(1, no_rain_break_hours + 1)] + [
-        event.end + timedelta(hours=k) for k in range(1, no_rain_break_hours + 1)
+    before = gap_at(no_rain_break_hours, event.start)
+    after = gap_at(no_rain_break_hours, event.end)
+    borders = [event.start - timedelta(hours=k) for k in range(1, before + 1)] + [
+        event.end + timedelta(hours=k) for k in range(1, after + 1)
     ]
     return EventAssessment(event, applied, any(hours.get(t) is None for t in borders))
 
@@ -320,8 +343,23 @@ def _clamp01(x: float) -> float:
     return max(0.0, min(1.0, x))
 
 
-def _utc(moment: datetime) -> str:
-    return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+def _check_rain(
+    threshold: PowerLawThreshold,
+    rain: Rain | None,
+    radar_gauge_factor: float,
+    allow_other_rain: bool,
+) -> None:
+    if rain is not None and rain not in RAINS:
+        raise ValueError(f"rain must be one of {RAINS} or None, got {rain!r}")
+    if rain is None or threshold.rain is None or threshold.rain == rain or allow_other_rain:
+        return
+    if threshold.rain == "gauges" and radar_gauge_factor != 1.0:
+        return  # the caller's factor is the bridge from gauge rain to this rain
+    raise ValueError(
+        f"the threshold is fitted on {threshold.rain!r} rain and the series is {rain!r}: "
+        f"take the line fitted on {rain!r} (choose_threshold(region, rain={rain!r})), "
+        "pass radar_gauge_factor to bridge a gauge line, or allow_other_rain=True"
+    )
 
 
 def _for_radar(threshold: PowerLawThreshold, radar_gauge_factor: float) -> PowerLawThreshold:

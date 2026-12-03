@@ -6,7 +6,7 @@ description: Compare rainfall with the landslide rainfall thresholds of Italy (C
 # rainfall-thresholds
 
 `rainfall-thresholds` answers one question: **is this rain like the rain
-that triggered landslides before?** It has no dependencies. It does not fetch
+that triggered landslides before?** Its only dependency is `limen-common`. It does not fetch
 rain: the caller brings an hourly series from a gauge, a radar or a model.
 
 Full documentation: https://agentengineering.it/rainfall-thresholds/ ·
@@ -24,7 +24,7 @@ threshold alone.
 ## Setup
 
 ```bash
-pip install rainfall-thresholds            # the library, no dependencies
+pip install rainfall-thresholds            # the library, and limen-common
 ```
 
 ## Recipe
@@ -79,10 +79,16 @@ and `calibration_of` take the ISTAT region code too.
 - **Not measured is not dry.** A missing hour is `None`, never `0`: a zero can
   split an event and hide a storm. With `unmeasured_hours > 0` the total is a
   lower bound.
-- **Gauge, not radar.** The Italian thresholds are fitted on rain gauges. On
-  radar or model rain the comparison is not validated: say so. In 2026 the DPC
-  radar alone read about 20 % more than the gauge-corrected «Merging», and
-  differently from place to place.
+- **Each rain has its own line.** `ITALICA_T5` is fitted on rain gauges; on
+  the DPC radar take `choose_threshold(region, rain="radar_sri")`, ten times
+  lower. `event_against_threshold(..., rain=...)` refuses a line of another
+  rain. «Merging» has no line of its own (`calibrated=False`). On model rain
+  nothing is validated: say so.
+- **Not calibrated is an answer.** `choose_threshold` gives a region with
+  fewer than 100 landslides the line of its macroregion, with
+  `calibrated=False` and `reasons`: repeat them. The ladder (`T1`..`T50`)
+  carries the bootstrap range of alpha and beta: when `LadderReading.sure`
+  and `.possible` differ, the rung is uncertain.
 - **Abruzzo and Molise are central**, not southern: use `macroregion_of`, not
   the ISTAT macroareas. Region names as e-ITALICA spells them
   ("Emilia-Romagna", "Trentino-Alto Adige").

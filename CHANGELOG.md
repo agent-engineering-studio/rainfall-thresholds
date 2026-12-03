@@ -6,6 +6,74 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-03
+
+A line per rain and per region, as a ladder with its uncertainty, and the
+building blocks of the family from `limen-common`.
+
+### Added
+
+- Lines per rain (#33). `Rain` (`"gauges"`, `"radar_sri"`, `"merging"`) and
+  `PowerLawThreshold.rain`, the rain a line was fitted on (not part of
+  equality). `ITALICA_T5` says `rain="gauges"`.
+  `event_against_threshold(..., rain=..., allow_other_rain=False)` refuses a
+  line fitted on another rain than the series', unless a `radar_gauge_factor`
+  bridges a gauge line or `allow_other_rain=True`. Lines fitted on the DPC
+  radar (IT-DPC-SRI, 2018-2025) at the e-ITALICA landslides and at the
+  IdroGEO landslides set off by rain (1,294 events). No line on «Merging»
+  rain: nine landslides; the gauge line is given, marked not calibrated.
+- A ladder T1/T5/T10/T50 with the uncertainty of alpha and beta (#34):
+  `fit_ladder` (bootstrap, seeded, 1,000 resamples by default), `Ladder`,
+  `Rung` (`alpha_range`, `beta_range`, `intensity_range(D)`),
+  `LadderReading` (the rung passed, and the lowest and highest it may have
+  passed). `EventAssessment.on(ladder)`. The T5 rung is the T5 fit.
+- Regional lines and the "not calibrated" flag (#35). `choose_threshold(region,
+  *, rain)` gives a region's own line when it has at least `MIN_EVENTS` (100)
+  landslides for that rain, else its macroregion's with `calibrated=False`
+  and the reasons (with how the macroregional line sits there, from
+  `trust`). On gauges, 15 regions have a line of their own; on the radar,
+  Liguria and Trentino-Alto Adige. `load_fitted()`, `FittedThreshold`: every
+  shipped line with its catalogue, period and landslides, from
+  `fitted_thresholds.toml`, written by `benchmarks/fitted.py` and refitted by
+  the tests. The radar lines take the IdroGEO landslides whose stated
+  trigger is rain (`benchmarks/measures/idrogeo-triggers.csv`, made with
+  `ispra_idrogeo.triggers` by `tools/idrogeo_triggers.py`).
+- A seasonal dry gap (Melillo et al. 2015, 2018): `seasonal_dry_gap`, 48 hours
+  from April to October and 96 otherwise. `reconstruct_events` and
+  `event_against_threshold` take a function of the hour as
+  `no_rain_break_hours`; the facts take `no_rain_break_hours="seasonal"`. On
+  the benchmark series it keeps the Melito storm whole (44 h, not 35) and
+  joins the drizzle after it to the storm.
+- `Calibration.reliability()`: the calibration on the shared scale
+  (`limen_common.Reliability`): "good" as fitted, "fair" as fitted with fewer
+  than 100 landslides, "poor" where the line is high or low.
+- `facts`: `rain=` on `threshold_facts`, `assess_facts`, `margin_facts`; the
+  threshold says its `area`, `level`, `rain`, `period`, `alpha_range`,
+  `beta_range`, `calibrated` and `reasons`; `threshold_facts` has the
+  `ladder`, the strongest event of `assess_facts` its place on it;
+  `trust_facts` has `reliability` and `regional_line`.
+
+### Changed
+
+- The package depends on `limen-common` (#36), the building blocks every
+  Limen library shares; it is itself dependency-free.
+- `rainfall_thresholds.check` is the shared checker,
+  `limen_common.check.check_text` with this package's units (`decades`).
+  `check_text` and `Misquote` are thin aliases, kept for one minor release.
+  `Misquote` is the shared one: `said`, `fault`, `unit`, `key`, `fact` in
+  place of `text`, `unit`, `fault`, `nearest`. Numbers are read in one
+  language, `lang="en"` by default: `2,5` is 2.5 only with `lang="it"`.
+  `check_answer` adds a `message` to each misquote. `facts_of` and
+  `parse_number` are aliases of `limen_common.check.figures` and `numbers`.
+- `EventAssessment.as_record` is built with `limen_common.record.Fact`: the
+  same record, plus `threshold_rain` when the line says its rain. A naive
+  `datetime` in the event is now refused (it was read as local time).
+- `facts` use `choose_threshold`: a region with its own line gets it
+  (Liguria asks 32.5 mm in 24 hours, not 30.0; Calabria 35.5, not 27.1).
+  The threshold of the facts has `area` in place of `macroregion`.
+- `ANSWER_RULES` speak of the rain of the series, the ladder and the line not
+  calibrated.
+
 ## [0.6.0] - 2026-11-29
 
 The library handles data only: the server goes, and what it did is public

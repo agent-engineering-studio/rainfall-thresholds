@@ -12,15 +12,15 @@
    "answers": [
     {
      "by": "hand, faithful",
-     "text": "In Liguria the T5 threshold asks 30.0 mm in 24 h, 1.25 mm/h on average. It was fitted on 2,659 landslides of northern Italy, at rain gauges. A threshold exceeded is not an alert: the official alert is the bulletin of the Civil Protection.",
+     "text": "In Liguria the T5 threshold asks 32.5 mm in 24 h, 1.36 mm/h on average. Liguria has a line of its own, fitted on 1,603 landslides at rain gauges; with the uncertainty of the fit it asks between 26.5 and 40.1 mm. A threshold exceeded is not an alert: the official alert is the bulletin of the Civil Protection.",
      "expect": []
     },
     {
      "by": "hand, faults",
-     "text": "In Liguria it takes 30 mm/h for a whole day, a threshold fitted on 4,000 landslides.",
+     "text": "In Liguria it takes 32.5 mm/h for a whole day, a threshold fitted on 4,000 landslides.",
      "expect": [
       [
-       "30 mm/h",
+       "32.5 mm/h",
        "unit"
       ],
       [
@@ -43,23 +43,23 @@
    "answers": [
     {
      "by": "hand, faithful",
-     "text": "Yes. On the DPC radar Melito got 165.7 mm in 35 h, 4.73 mm/h, where T5 asks 30.9 mm: +0.73 decades, about five times the threshold intensity. This is radar rain, and the threshold is fitted on rain gauges. It is not an alert: see the DPC bulletin.",
+     "text": "Yes. On the DPC radar Melito got 165.7 mm in 35 h, 4.73 mm/h, where the T5 line of Calabria asks 41.0 mm: +0.61 decades, about four times the threshold intensity, above T50. This is radar rain, and the threshold is fitted on rain gauges. It is not an alert: see the DPC bulletin.",
      "expect": []
     },
     {
      "by": "hand, faults",
-     "text": "Melito got 165.7 mm in 35 hours, about 31 mm/h against a threshold of 30.9 mm/h, 0.8 decades above it. The threshold comes from 1,700 landslides.",
+     "text": "Melito got 165.7 mm in 35 hours, about 41 mm/h against a threshold of 41.0 mm/h, 0.7 decades above it. The threshold comes from 1,700 landslides.",
      "expect": [
       [
-       "31 mm/h",
+       "41 mm/h",
        "unit"
       ],
       [
-       "30.9 mm/h",
+       "41.0 mm/h",
        "unit"
       ],
       [
-       "0.8 decades",
+       "0.7 decades",
        "rounded"
       ],
       [
@@ -82,19 +82,19 @@
    "answers": [
     {
      "by": "hand, faithful",
-     "text": "What was measured is 59.6 mm in 8 h, already +0.51 decades above T5, which asks 18.3 mm. 3 hours were not measured, so 59.6 mm is a lower bound.",
+     "text": "What was measured is 59.6 mm in 8 h, already +0.41 decades above T5, which asks 23.3 mm. 3 hours were not measured, so 59.6 mm is a lower bound: the event passed T50, and with the uncertainty of the line at least T10.",
      "expect": []
     },
     {
      "by": "hand, faults",
-     "text": "The storm gave 62.0 mm in 8 hours, with 0 hours missing.",
+     "text": "The storm gave 62.0 mm in 8 hours, with 5 hours missing.",
      "expect": [
       [
        "62.0 mm",
        "invented"
       ],
       [
-       "0 hours",
+       "5 hours",
        "invented"
       ]
      ]

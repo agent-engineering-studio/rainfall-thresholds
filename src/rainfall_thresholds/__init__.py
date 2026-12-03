@@ -12,10 +12,18 @@ from rainfall_thresholds.assess import (
     rain_to_threshold,
     relative_total,
 )
+from rainfall_thresholds.calibrated import (
+    MIN_EVENTS,
+    FittedThreshold,
+    ThresholdChoice,
+    choose_threshold,
+    load_fitted,
+)
 from rainfall_thresholds.events import (
     RainfallEvent,
     latest_event,
     reconstruct_events,
+    seasonal_dry_gap,
     strongest_event,
 )
 from rainfall_thresholds.facts import ANSWER_RULES, check_answer, parse_series
@@ -27,6 +35,7 @@ from rainfall_thresholds.italy import (
     macroregion_of,
     threshold_for,
 )
+from rainfall_thresholds.ladder import Ladder, LadderReading, Rung, fit_ladder
 from rainfall_thresholds.measure import Skill, auc, cutoff_at_budget, skill, skill_at_budget
 from rainfall_thresholds.regional import (
     RegionalCatalogue,
@@ -35,7 +44,7 @@ from rainfall_thresholds.regional import (
     load_regional_catalogue,
 )
 from rainfall_thresholds.sources import RainSource, point_series
-from rainfall_thresholds.threshold import PowerLawThreshold
+from rainfall_thresholds.threshold import RAINS, PowerLawThreshold, Rain
 from rainfall_thresholds.trust import CALIBRATION, EXPECTED_BELOW, Calibration, calibration_of
 
 __version__ = version("rainfall-thresholds")
@@ -47,15 +56,23 @@ __all__ = [
     "ISTAT_REGIONS",
     "ITALICA_T5",
     "MACROREGIONS",
+    "MIN_EVENTS",
+    "RAINS",
     "Calibration",
     "EventAssessment",
+    "FittedThreshold",
+    "Ladder",
+    "LadderReading",
     "PowerLawThreshold",
+    "Rain",
     "RainSource",
     "RainfallEvent",
     "RegionalCatalogue",
     "RegionalThreshold",
+    "Rung",
     "Skill",
     "Source",
+    "ThresholdChoice",
     "ThresholdFit",
     "WindowTotal",
     "__version__",
@@ -65,11 +82,14 @@ __all__ = [
     "caine_excess",
     "calibration_of",
     "check_answer",
+    "choose_threshold",
     "cumulate",
     "cutoff_at_budget",
     "event_against_threshold",
+    "fit_ladder",
     "fit_threshold",
     "latest_event",
+    "load_fitted",
     "load_regional_catalogue",
     "macroregion_of",
     "parse_series",
@@ -78,6 +98,7 @@ __all__ = [
     "rain_to_threshold",
     "reconstruct_events",
     "relative_total",
+    "seasonal_dry_gap",
     "skill",
     "skill_at_budget",
     "strongest_event",
