@@ -46,3 +46,37 @@ def test_negative_intensity_is_refused() -> None:
 def test_alpha_must_be_positive() -> None:
     with pytest.raises(ValueError, match="alpha"):
         PowerLawThreshold(alpha=0.0, beta=0.5)
+
+
+@pytest.mark.parametrize("value", [math.nan, math.inf, -math.inf])
+def test_non_finite_parameters_are_refused(value: float) -> None:
+    with pytest.raises(ValueError, match="alpha"):
+        PowerLawThreshold(alpha=value, beta=0.5)
+    with pytest.raises(ValueError, match="beta"):
+        PowerLawThreshold(alpha=7.19, beta=value)
+
+
+@pytest.mark.parametrize("value", [math.nan, math.inf, -math.inf])
+def test_non_finite_inputs_are_refused(value: float) -> None:
+    with pytest.raises(ValueError, match="duration_hours"):
+        T.intensity(value)
+    with pytest.raises(ValueError, match="duration_hours"):
+        T.cumulated(value)
+    with pytest.raises(ValueError, match="duration_hours"):
+        T.exceedance(0.0, value)
+    with pytest.raises(ValueError, match="intensity_mm_h"):
+        T.exceedance(value, 6.0)
+    with pytest.raises(ValueError, match="factor"):
+        T.scaled(value)
+
+
+def test_dry_event_still_requires_a_positive_duration() -> None:
+    with pytest.raises(ValueError, match="duration_hours"):
+        T.exceedance(0.0, 0.0)
+    assert T.exceedance(0.0, 6.0) == -math.inf
+
+
+def test_finite_negative_beta_is_not_restricted() -> None:
+    threshold = PowerLawThreshold(alpha=2.0, beta=-0.5, rain="gauges")
+    assert threshold.intensity(4.0) == pytest.approx(4.0)
+    assert threshold.scaled(0.5).rain == "gauges"
