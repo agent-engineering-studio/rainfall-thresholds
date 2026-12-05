@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-05
+
+### Fixed
+
+- `PowerLawThreshold` refuses non-finite numbers (#38). A NaN or infinite
+  `alpha` or `beta`, `duration_hours`, `intensity_mm_h` or `scaled` factor
+  raises `ValueError` instead of giving NaN or infinity. `exceedance` checks
+  the duration also for a dry event, which still gives `-inf`. A finite
+  `beta` keeps no sign constraint. Hours not measured stay `None` upstream,
+  as before: they are never turned into zero.
+
 ## [0.7.0] - 2026-12-03
 
 A line per rain and per region, as a ladder with its uncertainty, and the
