@@ -19,6 +19,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Typing :: Typed",
 ]
 dependencies = [
@@ -86,5 +87,5 @@ addopts = "--strict-markers"
 source = ["rainfall_thresholds"]
 
 [tool.coverage.report]
-fail_under = 90
+fail_under = 100
 show_missing = true

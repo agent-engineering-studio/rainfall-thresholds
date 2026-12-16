@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- Python 3.14 is supported and tested in CI, beside 3.12 and 3.13.
+- The coverage gate is 100 % (it was 90 %, with the tests already at 100 %).
+- CI runs every Monday as well, and then also notebook 04, which joins
+  dpc-radar and ispra-idrogeo over the network: a change in their APIs shows
+  up within a week. It can be started by hand too.
+- The calibration bench (`app/`) tests with `httpx2`, as Starlette now asks,
+  in place of `httpx`. ruff 0.17.7.
+
 ## [0.7.1] - 2026-12-05
 
 ### Fixed
