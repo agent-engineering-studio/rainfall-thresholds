@@ -36,7 +36,15 @@ from rainfall_thresholds.italy import (
     threshold_for,
 )
 from rainfall_thresholds.ladder import Ladder, LadderReading, Rung, fit_ladder
-from rainfall_thresholds.measure import Skill, auc, cutoff_at_budget, skill, skill_at_budget
+from rainfall_thresholds.measure import (
+    Skill,
+    auc,
+    best_cutoff,
+    cutoff_at_budget,
+    roc,
+    skill,
+    skill_at_budget,
+)
 from rainfall_thresholds.regional import (
     RegionalCatalogue,
     RegionalThreshold,
@@ -79,6 +87,7 @@ __all__ = [
     "api_factor",
     "api_kohler_linsley",
     "auc",
+    "best_cutoff",
     "caine_excess",
     "calibration_of",
     "check_answer",
@@ -98,6 +107,7 @@ __all__ = [
     "rain_to_threshold",
     "reconstruct_events",
     "relative_total",
+    "roc",
     "seasonal_dry_gap",
     "skill",
     "skill_at_budget",

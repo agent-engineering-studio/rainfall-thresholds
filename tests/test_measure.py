@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import math
+from itertools import pairwise
 
 import pytest
 
-from rainfall_thresholds import auc, cutoff_at_budget, skill, skill_at_budget
+from rainfall_thresholds import auc, best_cutoff, cutoff_at_budget, roc, skill, skill_at_budget
 
 
 def test_skill_counts_both_sides_at_the_cutoff() -> None:
@@ -76,3 +77,67 @@ def test_auc_ties_count_half() -> None:
     assert auc([0.0, 0.0, 1.0], [0.0, 0.0]) == pytest.approx((0.5 * 4 + 2) / 6)
     assert auc([], [1.0]) is None
     assert auc([1.0], [None]) is None
+
+
+def test_tss_is_hit_rate_minus_alert_share() -> None:
+    s = skill([0.5, 0.2, -0.1, 0.0], [-1.0, -0.5, 0.0, 0.3, -0.2], cutoff=0.0)
+    assert s.tss == pytest.approx(0.75 - 0.4)
+    assert skill([], [1.0], cutoff=0.0).tss is None
+    assert skill([1.0], [], cutoff=0.0).tss is None
+
+
+def test_roc_runs_from_nothing_to_everything_on_alert() -> None:
+    curve = roc([3.0, 2.0, None], [2.0, 1.0, 0.0, math.nan])
+    assert [p.cutoff for p in curve] == [math.inf, 3.0, 2.0, 1.0, 0.0]
+    assert [(p.caught, p.alerts) for p in curve] == [(0, 0), (1, 0), (2, 1), (2, 2), (2, 3)]
+    assert {(p.landslides, p.ordinary, p.unmeasured) for p in curve} == {(2, 3, 2)}
+    assert curve[0].hit_rate == 0.0 and curve[-1].alert_share == 1.0
+
+
+def test_roc_matches_skill_at_every_cutoff() -> None:
+    landslides = [0.9, 0.4, 0.4, -0.2, 1.3]
+    ordinary = [-1.0, 0.4, 0.0, -0.3, 0.1, 0.9, -0.5]
+    for point in roc(landslides, ordinary):
+        assert point == skill(landslides, ordinary, point.cutoff)
+
+
+def test_roc_is_empty_without_one_side() -> None:
+    assert roc([], [1.0]) == []
+    assert roc([1.0], [None]) == []
+
+
+def test_best_cutoff_maximises_tss() -> None:
+    landslides = [0.9, 0.4, 0.4, -0.2, 1.3]
+    ordinary = [-1.0, 0.4, 0.0, -0.3, 0.1, 0.9, -0.5]
+    best = best_cutoff(landslides, ordinary)
+    assert best is not None
+    tss_values = [p.tss for p in roc(landslides, ordinary) if p.tss is not None]
+    assert best.tss == pytest.approx(max(tss_values))
+    assert best.cutoff == 0.4  # 4 of 5 caught, 2 of 7 on alert
+
+
+def test_best_cutoff_prefers_the_higher_cutoff_on_a_tie() -> None:
+    # Perfect separation at 2.0 and at 1.0 alike: the higher one alerts no more.
+    best = best_cutoff([2.0], [0.0])
+    assert best is not None and best.cutoff == 2.0 and best.tss == 1.0
+
+
+def test_best_cutoff_respects_the_floor_and_has_nothing_to_choose() -> None:
+    best = best_cutoff([0.0, 0.0, 1.0], [0.0, 0.0, 0.0, 0.5], floor=0.0)
+    assert best is not None and best.cutoff == 1.0
+    assert best_cutoff([0.0], [0.0], floor=0.0) is None
+    assert best_cutoff([], [1.0]) is None
+
+
+def test_auc_is_the_area_under_roc() -> None:
+    landslides = [0.9, 0.4, 0.4, -0.2, 1.3]
+    ordinary = [-1.0, 0.4, 0.0, -0.3, 0.1, 0.9, -0.5]
+    points = [(p.alert_share or 0.0, p.hit_rate or 0.0) for p in roc(landslides, ordinary)]
+    trapezoid = sum((x1 - x0) * (y0 + y1) / 2 for (x0, y0), (x1, y1) in pairwise(points))
+    assert trapezoid == pytest.approx(auc(landslides, ordinary))
+
+
+def test_a_zero_tss_tie_keeps_the_higher_cutoff() -> None:
+    # Every cutoff is at chance (TSS 0): the highest finite one is kept.
+    best = best_cutoff([1.0, 0.0], [1.0, 0.0])
+    assert best is not None and best.cutoff == 1.0 and best.tss == 0.0

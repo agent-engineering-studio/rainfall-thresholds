@@ -61,7 +61,9 @@ measures `piu_forte`.
 ## Phase 2 · The cost in false alarms · [#7](https://github.com/agent-engineering-studio/rainfall-thresholds/issues/7) · functions ✅, measure open
 
 `skill`, `skill_at_budget`, `cutoff_at_budget`, `auc`: landslides caught,
-alert share, discrimination, alerts per landslide caught.
+alert share, discrimination, alerts per landslide caught. Since 0.8.0 also
+`Skill.tss`, `roc` and `best_cutoff`: the true skill statistic, the ROC
+curve and the cutoff with the highest TSS.
 
 **Check:** on 2,000 random inputs, the same results as Limen's own cutoff
 and both of its AUC functions, with no difference.

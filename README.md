@@ -318,7 +318,7 @@ both on the same scale, for any score that grows with danger (an exceedance,
 a 24-hour total, a probability):
 
 ```python
-from rainfall_thresholds import auc, skill, skill_at_budget
+from rainfall_thresholds import auc, best_cutoff, skill, skill_at_budget
 
 # For each landslide, the highest score in the hours before it.
 landslides = [0.62, 0.31, 0.05, -0.08, 0.44]
@@ -332,6 +332,11 @@ print(f"discrimination {s.discrimination:.1f}, {s.alerts_per_caught:.1f} alerts 
 fair = skill_at_budget(landslides, ordinary, budget=0.10)  # 10 % of units on alert
 print(f"at a 10 % budget: caught {fair.caught} of {fair.landslides}")
 print(f"AUC {auc(landslides, ordinary):.2f}")
+
+best = best_cutoff(landslides, ordinary)  # the highest TSS along the ROC curve
+print(
+    f"best cutoff {best.cutoff:+.2f}: TSS {best.tss:.2f}, caught {best.caught} of {best.landslides}"
+)
 ```
 
 ```
@@ -339,7 +344,11 @@ caught 4 of 5, 20% of units on alert
 discrimination 4.0, 0.5 alerts per landslide
 at a 10 % budget: caught 3 of 5
 AUC 0.92
+best cutoff -0.08: TSS 0.80, caught 5 of 5
 ```
+
+`best_cutoff` reads the cutoff off past data: here it sits a little below the
+threshold. It is a calibration to check on other years, not a rule.
 
 To compare two scores, compare them **at the same budget**: counting at a
 fixed level rewards the score that alerts more. `None` is a score that was
@@ -501,8 +510,10 @@ rainfall part of a simple monitoring loop: a number to watch, not an alert.
 | `skill(landslides, ordinary, cutoff)` | function | landslides caught and units on alert at a cutoff → `Skill` |
 | `skill_at_budget(landslides, ordinary, budget, *, floor=None)` | function | the same at the cutoff that puts `budget` of the units on alert |
 | `cutoff_at_budget(ordinary, budget, *, floor=None)` | function | that cutoff |
-| `Skill` | frozen dataclass | `caught`, `landslides`, `alerts`, `ordinary`, `unmeasured`; `.hit_rate`, `.alert_share`, `.discrimination`, `.alerts_per_caught` |
+| `Skill` | frozen dataclass | `caught`, `landslides`, `alerts`, `ordinary`, `unmeasured`; `.hit_rate`, `.alert_share`, `.discrimination`, `.alerts_per_caught`, `.tss` |
 | `auc(landslides, ordinary)` | function | Mann-Whitney AUC, ties count half |
+| `roc(landslides, ordinary)` | function | the ROC curve: a `Skill` at every cutoff, from `inf` to the lowest score |
+| `best_cutoff(landslides, ordinary, *, floor=None)` | function | the point of the curve with the highest TSS (higher cutoff on a tie), or `None` |
 | `facts.threshold_facts`, `assess_facts`, `fit_facts`, `trust_facts`, `margin_facts`, `published_facts` | functions | the same answers as JSON-ready dicts, with units and the alert rule |
 | `check.check_text(text, facts, *, question="", lang="en")` | function | numbers of a text that are invented, rounded or in the wrong unit → `list[Misquote]` (the shared checker of `limen_common.check`) |
 | `check_answer(text, facts, *, question="")` | function | the same as a JSON-ready dict: `misquotes`, `faithful` |
