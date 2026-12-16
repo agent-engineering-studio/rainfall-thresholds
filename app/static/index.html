@@ -11,9 +11,12 @@
   <header class="testata">
     <div class="wrap">
       <div><span class="ente" id="ente">Banco di taratura</span><span class="sotto">Pioggia e frane del passato</span></div>
+      <div class="testata-azioni">
+      <a class="link-testata" href="metodo.html">Come funziona</a>
       <div class="modo" role="group" aria-label="Livello della pagina">
         <button type="button" id="v-guida" aria-pressed="true">Mappa</button>
         <button type="button" id="v-tecnica" aria-pressed="false">Modalità tecnica</button>
+      </div>
       </div>
     </div>
   </header>
@@ -32,7 +35,7 @@
         <p class="grande">Toccate la vostra regione sulla mappa: vedrete quanta pioggia è servita, in passato, per far franare il territorio, e se vi conviene una soglia vostra.</p>
         <details class="def">
           <summary>Che cos'è una soglia di pioggia</summary>
-          <p>È la quantità di pioggia, caduta in un certo numero di ore, con cui in passato sono cominciate le frane. Si ricava dalle frane già avvenute: in Italia ce ne sono <span id="n-catalogo">5.974</span> con la pioggia misurata, dal 1996 al 2021. Una soglia buona lascia passare poche frane: 5 su 100 sono attese.</p>
+          <p>È la quantità di pioggia, caduta in un certo numero di ore, con cui in passato sono cominciate le frane. Si ricava dalle frane già avvenute: in Italia ce ne sono <span id="n-catalogo">5.974</span> con la pioggia misurata, dal 1996 al 2021. Una soglia buona lascia passare poche frane: 5 su 100 sono attese. <a href="metodo.html">Tutto il metodo, passo per passo</a>.</p>
         </details>
       </div>
       <section class="mappa-box" aria-labelledby="t-mappa-g">
@@ -106,9 +109,8 @@
     <section class="schede" aria-label="Dopo la taratura" id="schede">
       <div role="tablist">
         <button role="tab" id="tab-ver" aria-controls="p-ver" aria-selected="true">Falsi allarmi sul vostro pluviometro</button>
-        <button role="tab" id="tab-rel" aria-controls="p-rel" aria-selected="false">Relazione per gli atti</button>
-        <button role="tab" id="tab-esp" aria-controls="p-esp" aria-selected="false">Esporta</button>
-        <button role="tab" id="tab-met" aria-controls="p-met" aria-selected="false">Come funziona</button>
+        <button role="tab" id="tab-rel" aria-controls="p-rel" aria-selected="false" class="solo-tecnica" hidden>Relazione per gli atti</button>
+        <button role="tab" id="tab-esp" aria-controls="p-esp" aria-selected="false" class="solo-tecnica" hidden>Esporta</button>
       </div>
       <div role="tabpanel" id="p-ver" aria-labelledby="tab-ver">
         <p class="nota" id="per-quale">Prima scegliete una regione sulla mappa.</p>
@@ -135,6 +137,7 @@
         </div>
       </div>
       <div role="tabpanel" id="p-rel" aria-labelledby="tab-rel" hidden>
+        <p class="per-chi"><b>Per l'ufficio tecnico.</b> Serve a chi deve mettere per iscritto la scelta della soglia, per esempio nel piano comunale di protezione civile o in una delibera.</p>
         <p>Una bozza della relazione per gli atti dell'ente, scritta da Claude con la soglia mostrata e, se l'avete misurato, il conto dei falsi allarmi. Ogni cifra viene controllata con i calcoli, unità compresa: una bozza con un numero sbagliato non si mostra.</p>
         <p class="nota">A Claude (Anthropic) vanno solo i numeri riassunti: non la serie del pluviometro né le date delle frane.</p>
         <p class="nota" id="relazione-spenta" hidden>La relazione non è configurata su questo banco: serve la variabile <code>ANTHROPIC_API_KEY</code> (vedi il README del banco).</p>
@@ -148,15 +151,9 @@
         </div>
       </div>
       <div role="tabpanel" id="p-esp" aria-labelledby="tab-esp" hidden>
-        <p class="nota">La soglia mostrata, da usare in altri programmi (YAML, come le soglie di Limen).</p>
+        <p class="per-chi"><b>Per chi integra la soglia in un sistema.</b> Il file contiene α, β, il percentile e il numero di frane, nel formato YAML delle soglie di Limen, leggibile da qualunque programma.</p>
         <pre class="yaml" id="yaml">Prima scegliete una regione sulla mappa.</pre>
         <a id="esporta" class="azione" href="#" aria-disabled="true">Scarica il file</a>
-      </div>
-      <div role="tabpanel" id="p-met" aria-labelledby="tab-met" hidden>
-        <p>Per ogni frana del catalogo si conosce quanta pioggia è caduta e in quante ore. Più dura la pioggia, meno intensa deve essere per far franare: la soglia è la linea che passa appena sotto quasi tutte le frane. In termini tecnici è la legge di Caine, <i>I</i> = α · <i>D</i><sup>−β</sup>, con l'intensità <i>I</i> in mm/h e la durata <i>D</i> in ore, tarata in modo che sotto restino l'1, il 5 o il 10 % delle frane.</p>
-        <p>La soglia nazionale è tarata su Nord, Centro e Sud. In ogni regione si può contare quante delle sue frane stanno sotto quella linea: 5 su 100 sono attese; molte di più vogliono dire che lì la soglia è alta, molte di meno che è bassa. Con poche frane l'incertezza è grande e non si può dire. Il colore della mappa dice proprio questo: non è un pericolo, né la pioggia di oggi.</p>
-        <p>I falsi allarmi si contano sugli eventi di pioggia del vostro pluviometro (separati da 6 ore asciutte, almeno 2 mm): un evento sopra soglia è un superamento; una frana è colta se un superamento finisce nelle 72 ore prima.</p>
-        <p class="nota">Dati: <span id="fonte">e-ITALICA v4</span>. Confini: ISTAT, al 1° gennaio 2025 (CC BY 4.0). Mappa: © OpenStreetMap. Calcoli: <a href="https://agentengineering.it/rainfall-thresholds/" target="_blank" rel="noopener">rainfall-thresholds</a> <span id="versione"></span>, codice aperto (Apache-2.0). Il metodo è quello di rainfall-thresholds (percentile dei residui), non quello degli autori di e-ITALICA.</p>
       </div>
     </section>
   </main>
@@ -189,8 +186,8 @@
         <h3>E poi?</h3>
         <div class="prossimi">
           <div class="prossimo"><b>Quante volte si supererebbe a vuoto?</b><span class="nota">Si misura sulla pioggia di un vostro pluviometro.</span><button class="azione piena" type="button" data-tab="tab-ver">Misuratelo</button></div>
-          <div class="prossimo"><b>Una relazione per gli atti</b><span class="nota">Una bozza scritta con Claude, con i numeri controllati.</span><button class="azione" type="button" data-tab="tab-rel">Preparatela</button></div>
-          <div class="prossimo"><b>Usarla altrove</b><span class="nota">La soglia in un file per Limen o altri programmi.</span><button class="azione" type="button" data-tab="tab-esp">Esportatela</button></div>
+          <div class="prossimo"><b>Da dove vengono questi numeri?</b><span class="nota">Il metodo passo per passo, i dati, i limiti e le fonti.</span><a class="azione" href="metodo.html#regioni">Come funziona</a></div>
+          <div class="prossimo"><b>Più controllo</b><span class="nota">Più regioni, stagioni, tipi di frana, le vostre frane; relazione per gli atti ed esporta.</span><button class="azione" type="button" id="vai-tecnica">Modalità tecnica</button></div>
         </div>
       </div>
     </div>
