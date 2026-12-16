@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Banco di taratura</title>
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
@@ -11,7 +12,7 @@
     <div class="wrap">
       <div><span class="ente" id="ente">Banco di taratura</span><span class="sotto">Pioggia e frane del passato</span></div>
       <div class="modo" role="group" aria-label="Livello della pagina">
-        <button type="button" id="v-guida" aria-pressed="true">Percorso guidato</button>
+        <button type="button" id="v-guida" aria-pressed="true">Mappa</button>
         <button type="button" id="v-tecnica" aria-pressed="false">Modalità tecnica</button>
       </div>
     </div>
@@ -24,58 +25,23 @@
       in pericolo, chiamate il 112.</span></p>
     <p class="errore" id="errore" role="alert" hidden></p>
 
-    <!-- Percorso guidato: tre domande, nell'ordine. -->
+    <!-- Vista principale: la mappa d'Italia; un clic su una regione apre la sua scheda. -->
     <div id="guida">
       <div class="intro">
-        <h1>Quanta pioggia è servita, in passato, per far franare il vostro territorio?</h1>
-        <p class="grande">Tre domande per capire se la soglia di pioggia nazionale va bene per voi, o se vi conviene averne una vostra.</p>
-        <p class="def"><b>Una soglia di pioggia</b> è la quantità di pioggia, caduta in un certo numero di ore, con cui in passato sono cominciate le frane. Si ricava dalle frane già avvenute: in Italia ce ne sono <span id="n-catalogo">5.974</span> con la pioggia misurata, dal 1996 al 2021.</p>
+        <h1>La soglia di pioggia nazionale va bene per la vostra regione?</h1>
+        <p class="grande">Toccate la vostra regione sulla mappa: vedrete quanta pioggia è servita, in passato, per far franare il territorio, e se vi conviene una soglia vostra.</p>
+        <details class="def">
+          <summary>Che cos'è una soglia di pioggia</summary>
+          <p>È la quantità di pioggia, caduta in un certo numero di ore, con cui in passato sono cominciate le frane. Si ricava dalle frane già avvenute: in Italia ce ne sono <span id="n-catalogo">5.974</span> con la pioggia misurata, dal 1996 al 2021. Una soglia buona lascia passare poche frane: 5 su 100 sono attese.</p>
+        </details>
       </div>
-      <div class="passi">
-        <section class="passo" aria-labelledby="d1">
-          <span class="cerchio" aria-hidden="true">1</span>
-          <div class="pannello">
-            <h2 class="domanda" id="d1">Dove siete?</h2>
-            <div class="dove">
-              <svg class="mappa" id="mappa-g" viewBox="0 0 562 850" role="group" aria-label="Regioni d'Italia: sceglietene una"></svg>
-              <div id="dove-testo" aria-live="polite"></div>
-            </div>
-          </div>
-        </section>
-        <section class="passo spento" aria-labelledby="d2" id="passo2">
-          <span class="cerchio" aria-hidden="true">2</span>
-          <div class="pannello">
-            <h2 class="domanda" id="d2">La soglia nazionale vale per voi?</h2>
-            <div id="verdetto" aria-live="polite"><p class="nota">Prima scegliete la regione.</p></div>
-          </div>
-        </section>
-        <section class="passo spento" aria-labelledby="d3" id="passo3">
-          <span class="cerchio" aria-hidden="true">3</span>
-          <div class="pannello">
-            <h2 class="domanda" id="d3">Vi serve una soglia vostra?</h2>
-            <div id="vostra" aria-live="polite"><p class="nota">Prima scegliete la regione.</p></div>
-            <div id="vostra-grafico" hidden>
-              <p class="spazio"><b>Quanta pioggia serve, per durata.</b> <span class="nota" id="vostra-didascalia"></span></p>
-              <svg class="grafico" id="grafico-g" viewBox="0 0 760 320" role="img" aria-label="Millimetri di pioggia che le due soglie chiedono, da un'ora a tre giorni"></svg>
-              <div class="prudenza">
-                <span class="etichetta" id="prudenza-etichetta">Quanto prudente?</span>
-                <div class="interruttore" role="group" aria-labelledby="prudenza-etichetta" id="perc-g">
-                  <button type="button" data-p="1" aria-pressed="false">Molto</button>
-                  <button type="button" data-p="5" aria-pressed="true">Prudente</button>
-                  <button type="button" data-p="10" aria-pressed="false">Meno</button>
-                </div>
-                <span class="nota">Più prudente vuol dire una soglia più bassa: riconosce quasi tutte le frane del passato, ma si supera più spesso anche quando non succede niente. «Prudente» lascia passare 5 frane su 100, come la soglia nazionale.</span>
-              </div>
-              <p class="spazio"><b>E poi?</b></p>
-              <div class="prossimi">
-                <div class="prossimo"><b>Quante volte si supererebbe a vuoto?</b><span class="nota">Si misura sulla pioggia di un vostro pluviometro.</span><button class="azione piena" type="button" data-tab="tab-ver">Misuratelo</button></div>
-                <div class="prossimo"><b>Una relazione per gli atti</b><span class="nota">Una bozza scritta con Claude, con i numeri controllati.</span><button class="azione" type="button" data-tab="tab-rel">Preparatela</button></div>
-                <div class="prossimo"><b>Usarla altrove</b><span class="nota">La soglia in un file per Limen o altri programmi.</span><button class="azione" type="button" data-tab="tab-esp">Esportatela</button></div>
-              </div>
-            </div>
-          </div>
-        </section>
-      </div>
+      <section class="mappa-box" aria-labelledby="t-mappa-g">
+        <h2 id="t-mappa-g" class="visivo-nascosto">Mappa delle regioni</h2>
+        <div id="mappa-g" class="mappa-osm" aria-describedby="legenda-g"></div>
+        <div class="legenda" id="legenda-g"></div>
+      </section>
+      <p class="spazio"><label for="elenco-regioni">Oppure scegliete dall'elenco:</label>
+        <select id="elenco-regioni"><option value="">— la vostra regione —</option></select></p>
     </div>
 
     <!-- Modalità tecnica: la stessa taratura, con i suoi termini e tutti i comandi. -->
@@ -89,8 +55,8 @@
               <button type="button" id="m-aff" aria-pressed="true">Affidabilità T5</button>
               <button type="button" id="m-frane" aria-pressed="false">Frane</button>
             </div>
-            <svg class="mappa" id="mappa-t" viewBox="0 0 562 850" role="group" aria-label="Regioni d'Italia"></svg>
-            <div class="legenda" id="legenda"></div>
+            <div id="mappa-t" class="mappa-osm piccola spazio"></div>
+            <div class="legenda" id="legenda-t"></div>
             <p class="nota spazio" id="scelta"></p>
           </section>
           <section class="pannello" aria-labelledby="t-filtri">
@@ -136,7 +102,7 @@
       </div>
     </div>
 
-    <!-- Dopo la taratura: valgono per la soglia mostrata, guidata o tecnica. -->
+    <!-- Dopo la taratura: valgono per la soglia mostrata. -->
     <section class="schede" aria-label="Dopo la taratura" id="schede">
       <div role="tablist">
         <button role="tab" id="tab-ver" aria-controls="p-ver" aria-selected="true">Falsi allarmi sul vostro pluviometro</button>
@@ -145,6 +111,7 @@
         <button role="tab" id="tab-met" aria-controls="p-met" aria-selected="false">Come funziona</button>
       </div>
       <div role="tabpanel" id="p-ver" aria-labelledby="tab-ver">
+        <p class="nota" id="per-quale">Prima scegliete una regione sulla mappa.</p>
         <p>Una soglia utile coglie le frane <b>e</b> non si supera troppo spesso quando non succede niente. La seconda cosa le frane del passato non la dicono: serve la pioggia di tutti i giorni. Caricate la pioggia oraria di un vostro pluviometro e le date delle frane note: il banco conta quante volte la soglia sarebbe stata superata, e quante frane avrebbe colto.</p>
         <div class="due">
           <div>
@@ -182,17 +149,53 @@
       </div>
       <div role="tabpanel" id="p-esp" aria-labelledby="tab-esp" hidden>
         <p class="nota">La soglia mostrata, da usare in altri programmi (YAML, come le soglie di Limen).</p>
-        <pre class="yaml" id="yaml">Prima tarate una soglia.</pre>
+        <pre class="yaml" id="yaml">Prima scegliete una regione sulla mappa.</pre>
         <a id="esporta" class="azione" href="#" aria-disabled="true">Scarica il file</a>
       </div>
       <div role="tabpanel" id="p-met" aria-labelledby="tab-met" hidden>
         <p>Per ogni frana del catalogo si conosce quanta pioggia è caduta e in quante ore. Più dura la pioggia, meno intensa deve essere per far franare: la soglia è la linea che passa appena sotto quasi tutte le frane. In termini tecnici è la legge di Caine, <i>I</i> = α · <i>D</i><sup>−β</sup>, con l'intensità <i>I</i> in mm/h e la durata <i>D</i> in ore, tarata in modo che sotto restino l'1, il 5 o il 10 % delle frane.</p>
-        <p>La soglia nazionale è tarata su Nord, Centro e Sud. In ogni regione si può contare quante delle sue frane stanno sotto quella linea: 5 su 100 sono attese; molte di più vogliono dire che lì la soglia è alta, molte di meno che è bassa. Con poche frane l'incertezza è grande e non si può dire.</p>
+        <p>La soglia nazionale è tarata su Nord, Centro e Sud. In ogni regione si può contare quante delle sue frane stanno sotto quella linea: 5 su 100 sono attese; molte di più vogliono dire che lì la soglia è alta, molte di meno che è bassa. Con poche frane l'incertezza è grande e non si può dire. Il colore della mappa dice proprio questo: non è un pericolo, né la pioggia di oggi.</p>
         <p>I falsi allarmi si contano sugli eventi di pioggia del vostro pluviometro (separati da 6 ore asciutte, almeno 2 mm): un evento sopra soglia è un superamento; una frana è colta se un superamento finisce nelle 72 ore prima.</p>
-        <p class="nota">Dati: <span id="fonte">e-ITALICA v4</span>. Calcoli: <a href="https://agentengineering.it/rainfall-thresholds/" target="_blank" rel="noopener">rainfall-thresholds</a> <span id="versione"></span>, codice aperto (Apache-2.0). Il metodo è quello di rainfall-thresholds (percentile dei residui), non quello degli autori di e-ITALICA.</p>
+        <p class="nota">Dati: <span id="fonte">e-ITALICA v4</span>. Confini: ISTAT, al 1° gennaio 2025 (CC BY 4.0). Mappa: © OpenStreetMap. Calcoli: <a href="https://agentengineering.it/rainfall-thresholds/" target="_blank" rel="noopener">rainfall-thresholds</a> <span id="versione"></span>, codice aperto (Apache-2.0). Il metodo è quello di rainfall-thresholds (percentile dei residui), non quello degli autori di e-ITALICA.</p>
       </div>
     </section>
   </main>
+
+  <!-- La scheda di una regione: tutti i suoi dati, sopra la mappa. -->
+  <dialog id="scheda" aria-labelledby="scheda-titolo">
+    <div class="scheda-testa">
+      <h2 id="scheda-titolo"></h2>
+      <button type="button" class="chiudi" id="chiudi" aria-label="Chiudi la scheda">✕</button>
+    </div>
+    <div class="scheda-corpo">
+      <p id="scheda-attesa" class="nota" role="status">Calcolo in corso…</p>
+      <div id="scheda-dati" hidden>
+        <p class="grande" id="scheda-intro"></p>
+        <h3>La soglia nazionale va bene qui?</h3>
+        <div id="verdetto"></div>
+        <h3>Vi serve una soglia vostra?</h3>
+        <div id="vostra"></div>
+        <p class="spazio"><b>Quanta pioggia serve, per durata.</b> <span class="nota" id="vostra-didascalia"></span></p>
+        <svg class="grafico" id="grafico-g" viewBox="0 0 760 320" role="img" aria-label="Millimetri di pioggia che le due soglie chiedono, da un'ora a tre giorni"></svg>
+        <div class="prudenza">
+          <span class="etichetta" id="prudenza-etichetta">Quanto prudente?</span>
+          <div class="interruttore" role="group" aria-labelledby="prudenza-etichetta" id="perc-g">
+            <button type="button" data-p="1" aria-pressed="false">Molto</button>
+            <button type="button" data-p="5" aria-pressed="true">Prudente</button>
+            <button type="button" data-p="10" aria-pressed="false">Meno</button>
+          </div>
+          <span class="nota">Più prudente vuol dire una soglia più bassa: riconosce quasi tutte le frane del passato, ma si supera più spesso anche quando non succede niente. «Prudente» lascia passare 5 frane su 100, come la soglia nazionale.</span>
+        </div>
+        <h3>E poi?</h3>
+        <div class="prossimi">
+          <div class="prossimo"><b>Quante volte si supererebbe a vuoto?</b><span class="nota">Si misura sulla pioggia di un vostro pluviometro.</span><button class="azione piena" type="button" data-tab="tab-ver">Misuratelo</button></div>
+          <div class="prossimo"><b>Una relazione per gli atti</b><span class="nota">Una bozza scritta con Claude, con i numeri controllati.</span><button class="azione" type="button" data-tab="tab-rel">Preparatela</button></div>
+          <div class="prossimo"><b>Usarla altrove</b><span class="nota">La soglia in un file per Limen o altri programmi.</span><button class="azione" type="button" data-tab="tab-esp">Esportatela</button></div>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <script src="vendor/leaflet/leaflet.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

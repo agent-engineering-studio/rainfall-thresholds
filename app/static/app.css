@@ -88,23 +88,17 @@ button:focus-visible, a:focus-visible, summary:focus-visible, .carica:focus-with
 .esito.bassa { background: var(--low-soft); color: var(--low); }
 .esito.neutra { background: var(--bg); color: var(--muted); }
 
-/* mappa a tessere */
-.mappa { width: 100%; max-width: 300px; display: block; }
-.mappa .tessera { cursor: pointer; }
-.mappa .tessera:focus { outline: none; }
-.mappa .tessera:focus-visible rect.bordo { stroke: var(--primary); stroke-width: 5; }
-.mappa text { pointer-events: none; font-family: var(--font); }
 
 /* percorso guidato */
 .intro { max-width: 68ch; margin-bottom: 18px; }
 .grande { font-size: 1.15rem; }
 .def { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 14px; margin-top: 10px; }
+.def p { margin: 8px 0 0; }
 .passi { display: grid; gap: 18px; margin-bottom: 24px; }
 .passo { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 14px; }
 .cerchio { width: 40px; height: 40px; border-radius: 50%; background: var(--primary); color: var(--primary-ink); display: grid; place-items: center; font-weight: 700; font-size: 1.15rem; }
 .passo.spento .cerchio { background: var(--line); color: var(--muted); }
 .domanda { font-size: 1.25rem; margin: 6px 0 10px; }
-.dove { display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); gap: 20px; align-items: center; }
 .verdetto { border-radius: 6px; padding: 14px 16px; border-left: 6px solid; }
 .verdetto.alta { background: var(--high-soft); border-color: var(--high); }
 .verdetto.bassa { background: var(--low-soft); border-color: var(--low); }
@@ -175,8 +169,27 @@ pre.relazione { white-space: pre-wrap; font-family: var(--font); font-size: .95r
 @media (max-width: 1100px) { .numeri { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 860px) { .griglia { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .prossimi, .due { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 720px) { .dove, .cento { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 720px) { .cento { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 560px) { .confronto { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 460px) { .numeri { grid-template-columns: minmax(0, 1fr); } .passo { grid-template-columns: minmax(0, 1fr); } .cerchio { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 .link-btn { font: inherit; font-size: inherit; background: none; border: 0; padding: 0; color: var(--primary); text-decoration: underline; cursor: pointer; }
+
+/* la mappa OpenStreetMap: se le tessere non arrivano, restano i confini su sfondo neutro */
+.visivo-nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.mappa-box { position: relative; }
+.mappa-osm { height: min(72vh, 640px); min-height: 380px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); z-index: 0; }
+.mappa-osm.piccola { height: 420px; min-height: 0; }
+.mappa-box .legenda { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+.leaflet-container { font-family: var(--font); }
+.leaflet-tooltip { font-family: var(--font); font-size: .9rem; }
+select { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; margin-left: 6px; }
+
+/* la scheda di una regione */
+dialog#scheda { width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); box-shadow: 0 12px 40px rgba(10, 25, 40, .35); }
+dialog#scheda::backdrop { background: rgba(10, 25, 40, .45); }
+.scheda-testa { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--primary); color: var(--primary-ink); padding: 12px 18px; }
+.scheda-testa h2 { margin: 0; font-size: 1.35rem; }
+.chiudi { font: inherit; font-size: 1.2rem; line-height: 1; background: none; border: 1px solid currentColor; color: inherit; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
+.scheda-corpo { padding: 16px 18px 20px; overflow-y: auto; }
+.scheda-corpo h3 { font-size: 1.1rem; margin: 18px 0 8px; }

@@ -140,3 +140,13 @@ def test_taratura_counts_the_landslides_below_the_national_line(client: TestClie
     # The same 11 of 68 as the calibration of the region.
     assert r["sotto_riferimento"] == {"frane": 11, "quota": round(11 / 68, 4)}
     assert r["riferimento"]["nome"] == "ITALICA_T5['northern']"
+
+
+def test_the_region_boundaries_match_the_catalogue() -> None:
+    import json
+
+    geo = json.loads((api.STATIC / "data" / "regioni.geojson").read_text(encoding="utf-8"))
+    nomi = {f["properties"]["regione"] for f in geo["features"]}
+    assert nomi == {f.regione for f in api.catalogo()}
+    assert "ISTAT" in geo["fonte"]
+    assert all(f["geometry"]["type"] in {"Polygon", "MultiPolygon"} for f in geo["features"])

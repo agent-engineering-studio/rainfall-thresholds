@@ -43,17 +43,20 @@ proxy del vostro sito.
 
 La pagina ha due livelli, con lo stesso calcolo sotto.
 
-**Percorso guidato** (si apre così), per chi non è del mestiere: tre domande
-in ordine.
+**La mappa** (si apre così), per chi non è del mestiere: l'Italia su
+OpenStreetMap, con i confini delle regioni (ISTAT) colorati secondo quanto la
+soglia nazionale va bene in ognuna: troppo alta, va bene, più prudente del
+necessario, poche frane per dirlo. Un clic su una regione (o la scelta
+dall'elenco, per chi usa la tastiera) apre la sua **scheda**:
 
-1. **Dove siete?** Si tocca la regione su una mappa a tessere d'Italia.
-2. **La soglia nazionale vale per voi?** Un verdetto in una frase e cento
-   puntini: le frane della regione (e-ITALICA) che la soglia nazionale non
-   avrebbe riconosciuto, contro le 5 su 100 attese. Sotto le 100 frane:
-   «non si può dire», con l'intervallo.
-3. **Vi serve una soglia vostra?** Un consiglio, la pioggia in un giorno
-   delle due soglie, quante frane ciascuna non avrebbe riconosciuto, il
-   grafico dei millimetri per durata e la prudenza (molto, prudente, meno).
+- quante frane ha nel catalogo e quanta pioggia chiede la soglia nazionale;
+- se la soglia nazionale va bene lì: un verdetto in una frase e cento
+  puntini, le frane che non avrebbe riconosciuto contro le 5 su 100 attese
+  (sotto le 100 frane: «non si può dire», con l'intervallo);
+- se conviene una soglia propria: un consiglio, la pioggia in un giorno delle
+  due soglie, quante frane ciascuna non avrebbe riconosciuto, i millimetri per
+  durata e la prudenza (molto, prudente, meno);
+- e poi: falsi allarmi sul proprio pluviometro, relazione, esporta.
 
 **Modalità tecnica** (`#tecnico` nell'indirizzo), per geologi e tecnici:
 mappa per affidabilità della T5 nazionale o per numero di frane, più regioni,
@@ -73,6 +76,12 @@ Sotto, per la soglia mostrata:
 
 La mappa e i numeri guardano solo il passato: niente pioggia di oggi, niente
 pericolo, niente allerte (quelle sono di Limen e della Protezione Civile).
+
+**Rete.** Le tessere della mappa arrivano da `tile.openstreetmap.org`: chi apre
+il banco fa richieste a OpenStreetMap, che vede il suo indirizzo IP (vedi la
+[politica d'uso delle tessere](https://operations.osmfoundation.org/policies/tiles/)).
+Senza rete restano i confini colorati su fondo neutro, e tutto il resto
+funziona. Leaflet, i caratteri e i confini sono serviti dalla pagina stessa.
 
 ### La relazione con Claude
 

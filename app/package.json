@@ -1,8 +1,9 @@
 {
   "name": "rainfall-thresholds-taratura-vendor",
   "private": true,
-  "description": "Bootstrap Italia, copied into static/vendor so the page needs no CDN.",
+  "description": "Bootstrap Italia (fonts) and Leaflet, copied into static/vendor so the page needs no CDN.",
   "dependencies": {
-    "bootstrap-italia": "2.18.3"
+    "bootstrap-italia": "2.18.3",
+    "leaflet": "1.9.4"
   }
 }
