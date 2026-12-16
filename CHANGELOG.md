@@ -6,6 +6,24 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-16
+
+The quality of a threshold as the Italian literature measures it: the true
+skill statistic, the ROC curve and the cutoff that maximises the skill.
+
+### Added
+
+- `Skill.tss`: the true skill statistic (Hanssen-Kuipers), hit rate minus
+  alert share; 0 is chance, 1 is perfect, `None` when a side is unknown.
+- `roc(landslides, ordinary) -> list[Skill]`: a `Skill` at `inf` and at every
+  measured score, from the highest to the lowest, so the curve runs from
+  (0, 0) to (1, 1); its trapezoid area is `auc`. Empty without one side.
+- `best_cutoff(landslides, ordinary, *, floor=None) -> Skill | None`: the
+  point of the curve with the highest TSS, the criterion of Gariano et al.
+  2015 (doi:10.1016/j.geomorph.2014.10.019). On a tie the higher cutoff
+  wins; the `inf` point (never on alert) is not a choice; `floor` as in
+  `cutoff_at_budget`.
+
 ### Changed
 
 - Python 3.14 is supported and tested in CI, beside 3.12 and 3.13.
