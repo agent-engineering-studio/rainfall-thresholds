@@ -36,6 +36,7 @@ from starlette.routing import BaseRoute, Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from rainfall_thresholds import (
+    CALIBRATION,
     ITALICA_T5,
     MACROREGIONS,
     PowerLawThreshold,
@@ -66,6 +67,7 @@ TIPI = {
     "MF": "colata di fango",
 }
 DURATE = (1, 3, 6, 12, 24, 48, 72)
+MINIMO_FRANE = 100  # sotto, una soglia dipende molto dal campione (come le avvertenze)
 FINESTRA_ORE = 72  # una frana è colta se un evento sopra soglia finisce nelle 72 h prima
 PAUSA_ORE = 6  # ore senza pioggia che separano due eventi
 EVENTO_MINIMO_MM = 2.0  # un evento più piccolo non conta
@@ -148,6 +150,30 @@ def _evento_ente(riga: list[Any]) -> tuple[float, float]:
     return durata, pioggia
 
 
+def _affidabilita() -> dict[str, dict[str, Any]]:
+    """Per ogni regione: quante sue frane stanno sotto la soglia nazionale della sua area.
+
+    È :data:`rainfall_thresholds.CALIBRATION`: il 5 % è atteso; ``posizione`` dice se la
+    soglia lì è alta (``high``), bassa (``low``) o come attesa, all'intervallo del 95 %.
+    """
+    out = {}
+    for regione in _regioni():
+        c = CALIBRATION.get(regione)
+        if c is None:
+            continue
+        da, a = c.interval()
+        out[regione] = {
+            "area": c.macroregion,
+            "frane": c.events,
+            "sotto": c.below,
+            "quota": round(c.below_share, 4),
+            "da": round(da, 4),
+            "a": round(a, 4),
+            "posizione": c.position,
+        }
+    return out
+
+
 async def config(_: Request) -> JSONResponse:
     regione = os.environ.get("TARATURA_REGIONE", "").strip()
     return JSONResponse(
@@ -156,6 +182,8 @@ async def config(_: Request) -> JSONResponse:
             "regione": regione if regione in _regioni() else None,
             "regioni": _regioni(),
             "macroregioni": {k: sorted(v) for k, v in MACROREGIONS.items()},
+            "affidabilita": _affidabilita(),
+            "minimo_frane": MINIMO_FRANE,
             "tipi": TIPI,
             "regola": REGOLA,
             "rule": RULE,
@@ -191,6 +219,7 @@ def calcola_taratura(q: dict[str, Any]) -> dict[str, Any]:
     t = fit.threshold
     sotto = sum(t.exceedance(e / d, d) < 0 for d, e in eventi)
     rif = _riferimento(regioni)
+    sotto_rif = sum(ITALICA_T5[rif].exceedance(e / d, d) < 0 for d, e in eventi)
     return {
         "origine": origine,
         "frane": fit.n_events,
@@ -198,6 +227,8 @@ def calcola_taratura(q: dict[str, Any]) -> dict[str, Any]:
         "soglia": _soglia(t),
         "centrale": _soglia(fit.central),
         "sotto_soglia": {"frane": sotto, "quota": round(sotto / len(eventi), 4)},
+        # Le stesse frane contro la soglia nazionale: quante non avrebbe riconosciuto.
+        "sotto_riferimento": {"frane": sotto_rif, "quota": round(sotto_rif / len(eventi), 4)},
         "riferimento": {"nome": f"ITALICA_T5['{rif}']", **_soglia(ITALICA_T5[rif])},
         "punti": [[d, e] for d, e in eventi],
         "costo": {
@@ -218,7 +249,7 @@ def _avvertenze(n: int) -> list[str]:
         "Il metodo è quello di rainfall-thresholds (percentile dei residui), non quello degli "
         "autori di e-ITALICA.",
     ]
-    if n < 100:
+    if n < MINIMO_FRANE:
         note.insert(
             0,
             f"Solo {n} frane: una soglia su meno di un centinaio di eventi cambia "

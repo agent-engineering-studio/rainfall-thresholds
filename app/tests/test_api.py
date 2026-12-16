@@ -123,3 +123,20 @@ def test_export_is_a_yaml_block(client: TestClient) -> None:
 
 def test_health(client: TestClient) -> None:
     assert client.get("/api/salute").json() == {"ok": True, "frane": 5974}
+
+
+def test_config_says_how_the_national_line_fits_each_region(client: TestClient) -> None:
+    c = client.get("/api/config").json()
+    a = c["affidabilita"]
+    assert len(a) == 20 and c["minimo_frane"] == 100
+    assert sum(r["frane"] for r in a.values()) == 5974
+    vda = a["Valle d'Aosta"]
+    assert vda["area"] == "northern" and vda["posizione"] == "high"
+    assert vda["sotto"] == 11 and vda["da"] < vda["quota"] < vda["a"]
+
+
+def test_taratura_counts_the_landslides_below_the_national_line(client: TestClient) -> None:
+    r = client.post("/api/taratura", json={"regioni": ["Valle d'Aosta"]}).json()
+    # The same 11 of 68 as the calibration of the region.
+    assert r["sotto_riferimento"] == {"frane": 11, "quota": round(11 / 68, 4)}
+    assert r["riferimento"]["nome"] == "ITALICA_T5['northern']"
