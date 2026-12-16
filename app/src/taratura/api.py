@@ -28,6 +28,7 @@ from pathlib import Path
 from typing import Any
 
 from starlette.applications import Starlette
+from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse
@@ -45,6 +46,7 @@ from rainfall_thresholds import (
     skill,
 )
 from rainfall_thresholds.facts import ALERT_URL, RULE
+from taratura import relazione
 
 HERE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("TARATURA_DATI", HERE.parent.parent / "data" / "italica_v4_eventi.csv"))
@@ -65,6 +67,8 @@ TIPI = {
 }
 DURATE = (1, 3, 6, 12, 24, 48, 72)
 FINESTRA_ORE = 72  # una frana è colta se un evento sopra soglia finisce nelle 72 h prima
+PAUSA_ORE = 6  # ore senza pioggia che separano due eventi
+EVENTO_MINIMO_MM = 2.0  # un evento più piccolo non conta
 
 
 @dataclass(frozen=True, slots=True)
@@ -157,6 +161,7 @@ async def config(_: Request) -> JSONResponse:
             "rule": RULE,
             "bollettino": ALERT_URL,
             "versione": __version__,
+            "relazione": relazione.attiva(),
             "fonte": "e-ITALICA v4 (Brunetti et al. 2024, doi:10.5281/zenodo.14204473), CC BY 4.0",
         }
     )
@@ -164,7 +169,11 @@ async def config(_: Request) -> JSONResponse:
 
 async def taratura(request: Request) -> JSONResponse:
     """Una soglia sulle frane scelte (e-ITALICA filtrato, o gli eventi dell'ente)."""
-    q = await request.json()
+    return JSONResponse(calcola_taratura(await request.json()))
+
+
+def calcola_taratura(q: dict[str, Any]) -> dict[str, Any]:
+    """La soglia e il suo contorno, come li restituisce ``/api/taratura``."""
     try:
         percentile = float(q.get("percentile", 5))
         if q.get("eventi_ente"):
@@ -182,26 +191,24 @@ async def taratura(request: Request) -> JSONResponse:
     t = fit.threshold
     sotto = sum(t.exceedance(e / d, d) < 0 for d, e in eventi)
     rif = _riferimento(regioni)
-    return JSONResponse(
-        {
-            "origine": origine,
-            "frane": fit.n_events,
-            "percentile": percentile,
-            "soglia": _soglia(t),
-            "centrale": _soglia(fit.central),
-            "sotto_soglia": {"frane": sotto, "quota": round(sotto / len(eventi), 4)},
-            "riferimento": {"nome": f"ITALICA_T5['{rif}']", **_soglia(ITALICA_T5[rif])},
-            "punti": [[d, e] for d, e in eventi],
-            "costo": {
-                "stato": NON_MISURATO,
-                "perche": "Il costo in falsi allarmi si misura sulla pioggia dei giorni senza "
-                "frane, che il catalogo non contiene. Caricate la serie oraria di un "
-                "pluviometro e le date delle frane per misurarlo.",
-            },
-            "avvertenze": _avvertenze(fit.n_events),
-            "regola": REGOLA,
-        }
-    )
+    return {
+        "origine": origine,
+        "frane": fit.n_events,
+        "percentile": percentile,
+        "soglia": _soglia(t),
+        "centrale": _soglia(fit.central),
+        "sotto_soglia": {"frane": sotto, "quota": round(sotto / len(eventi), 4)},
+        "riferimento": {"nome": f"ITALICA_T5['{rif}']", **_soglia(ITALICA_T5[rif])},
+        "punti": [[d, e] for d, e in eventi],
+        "costo": {
+            "stato": NON_MISURATO,
+            "perche": "Il costo in falsi allarmi si misura sulla pioggia dei giorni senza "
+            "frane, che il catalogo non contiene. Caricate la serie oraria di un "
+            "pluviometro e le date delle frane per misurarlo.",
+        },
+        "avvertenze": _avvertenze(fit.n_events),
+        "regola": REGOLA,
+    }
 
 
 def _avvertenze(n: int) -> list[str]:
@@ -240,14 +247,18 @@ async def costo(request: Request) -> JSONResponse:
     Unità: l'evento di pioggia. Un evento sopra soglia è un'allerta; una frana
     è colta se un evento sopra soglia finisce nelle 72 ore prima.
     """
-    q = await request.json()
+    return JSONResponse(calcola_costo(await request.json()))
+
+
+def calcola_costo(q: dict[str, Any]) -> dict[str, Any]:
+    """Il costo come lo restituisce ``/api/costo``."""
     try:
         soglia = PowerLawThreshold(float(q["alpha"]), float(q["beta"]))
         serie = _serie(q["serie"])
         frane = [date.fromisoformat(d.strip()) for d in q.get("frane") or [] if d.strip()]
     except (ValueError, TypeError, KeyError) as exc:
         raise HTTPException(400, str(exc)) from exc
-    eventi = reconstruct_events(serie, no_rain_break_hours=6, min_event_mm=2.0)
+    eventi = reconstruct_events(serie, no_rain_break_hours=PAUSA_ORE, min_event_mm=EVENTO_MINIMO_MM)
     misura = [soglia.exceedance(e.intensity_mm_h, e.duration_hours) for e in eventi]
     inizio, fine = serie[0][0], serie[-1][0]
 
@@ -271,22 +282,23 @@ async def costo(request: Request) -> JSONResponse:
 
     dentro = [g for g in frane if inizio.date() <= g <= fine.date()]
     s = skill([punteggio(g) for g in dentro], misura, cutoff=0.0)
-    return JSONResponse(
-        {
-            "eventi_di_pioggia": len(eventi),
-            "allerte": s.alerts,
-            "frane": len(dentro),
-            "frane_fuori_periodo": len(frane) - len(dentro),
-            "frane_senza_pioggia_misurata": s.unmeasured,
-            "frane_mancate": s.landslides - s.caught,
-            "frane_colte": s.caught,
-            "allerte_per_frana_colta": _o_non_misurato(s.alerts_per_caught),
-            "quota_eventi_in_allerta": _o_non_misurato(s.alert_share),
-            "ore_non_misurate": sum(mm is None for _, mm in serie),
-            "periodo": [inizio.isoformat(), fine.isoformat()],
-            "regola": REGOLA,
-        }
-    )
+    return {
+        "eventi_di_pioggia": len(eventi),
+        "allerte": s.alerts,
+        "frane": len(dentro),
+        "frane_fuori_periodo": len(frane) - len(dentro),
+        "frane_senza_pioggia_misurata": s.unmeasured,
+        "frane_mancate": s.landslides - s.caught,
+        "frane_colte": s.caught,
+        "allerte_per_frana_colta": _o_non_misurato(s.alerts_per_caught),
+        "quota_eventi_in_allerta": _o_non_misurato(s.alert_share),
+        "ore_non_misurate": sum(mm is None for _, mm in serie),
+        "periodo": [inizio.isoformat(), fine.isoformat()],
+        "pausa_senza_pioggia_h": PAUSA_ORE,
+        "evento_minimo_mm": EVENTO_MINIMO_MM,
+        "finestra_h": FINESTRA_ORE,
+        "regola": REGOLA,
+    }
 
 
 def _o_non_misurato(x: float | None) -> float | str:
@@ -313,6 +325,66 @@ async def esporta(request: Request) -> PlainTextResponse:
     return PlainTextResponse(testo, media_type="text/yaml; charset=utf-8")
 
 
+@cache
+def cliente() -> relazione.Client:
+    """Il client Anthropic, creato alla prima relazione (le credenziali dall'ambiente)."""
+    import anthropic
+
+    return anthropic.Anthropic()
+
+
+async def scrivi_relazione(request: Request) -> JSONResponse:
+    """La bozza della relazione tecnica, scritta da Claude e controllata nei numeri.
+
+    Corpo: ``{"taratura": <come /api/taratura>, "costo": <come /api/costo> | null}``.
+    I numeri si ricalcolano qui, non si prendono dalla pagina.
+    """
+    if not relazione.attiva():
+        return JSONResponse(
+            {"errore": "La relazione con Claude non è configurata: serve ANTHROPIC_API_KEY."},
+            status_code=503,
+        )
+    q = await request.json()
+    filtro = q.get("taratura") or {}
+    t = calcola_taratura(filtro)
+    c = None
+    if q.get("costo"):
+        c = calcola_costo(
+            {**q["costo"], "alpha": t["soglia"]["alpha"], "beta": t["soglia"]["beta"]}
+        )
+    ente = os.environ.get("TARATURA_ENTE", "").strip() or None
+    f = relazione.fatti(t, c, ente=ente, filtro=filtro)
+    import anthropic
+
+    try:
+        r = await run_in_threadpool(relazione.scrivi, cliente(), f, regola=REGOLA)
+    except relazione.BozzaNonFedeleError as exc:
+        return JSONResponse(
+            {
+                "errore": "La bozza citava numeri che non sono nei calcoli, anche dopo una "
+                "riscrittura: non la mostriamo. Riprovate.",
+                "numeri": relazione.errori_json(exc.errori),
+            },
+            status_code=422,
+        )
+    except relazione.BozzaNonScrittaError as exc:
+        return JSONResponse({"errore": str(exc)}, status_code=502)
+    except anthropic.APIStatusError as exc:
+        return JSONResponse(
+            {"errore": f"Claude non ha risposto ({exc.status_code})."}, status_code=502
+        )
+    except anthropic.APIConnectionError:
+        return JSONResponse({"errore": "Claude non è raggiungibile."}, status_code=502)
+    return JSONResponse(
+        {
+            "testo": r.testo,
+            "modello": r.modello,
+            "controllo": {"fedele": True, "tentativi": r.tentativi},
+            "fatti": f,
+        }
+    )
+
+
 async def salute(_: Request) -> JSONResponse:
     return JSONResponse({"ok": True, "frane": len(catalogo())})
 
@@ -323,6 +395,7 @@ routes: list[BaseRoute] = [
     Route("/api/taratura", taratura, methods=["POST"]),
     Route("/api/costo", costo, methods=["POST"]),
     Route("/api/esporta", esporta),
+    Route("/api/relazione", scrivi_relazione, methods=["POST"]),
 ]
 if STATIC.is_dir():
     routes.append(Mount("/", StaticFiles(directory=STATIC, html=True), name="pagina"))

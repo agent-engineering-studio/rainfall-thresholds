@@ -15,6 +15,7 @@
 #   TARATURA_ENTE, TARATURA_REGIONE
 #                                   the name of the public body in the header, and the
 #                                   region selected when the page opens (see app/README.md)
+#   ANTHROPIC_API_KEY               turns on the technical report written by Claude
 #
 # Every name starts with the library's: rainfall-thresholds-ui, -notebooks.
 # The sister libraries do the same with their own name, and no two of them
@@ -41,6 +42,10 @@ services:
     environment:
       TARATURA_ENTE: ${TARATURA_ENTE:-}
       TARATURA_REGIONE: ${TARATURA_REGIONE:-}
+      # The technical report written by Claude (optional): off without a key.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      TARATURA_RELAZIONE: ${TARATURA_RELAZIONE:-}
+      TARATURA_MODELLO: ${TARATURA_MODELLO:-}
 
   # Jupyter with the example notebooks (the folder notebooks/ is shared).
   notebooks:

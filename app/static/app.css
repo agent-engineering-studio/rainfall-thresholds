@@ -17,3 +17,15 @@
 .it-header-center-wrapper { background: #0066cc; }
 .it-header-center-wrapper .it-brand-title { color: #fff; font-size: 1.6rem; font-weight: 600; line-height: 1.2; }
 .it-header-center-wrapper .it-brand-tagline { color: #fff; font-size: 1rem; }
+
+.relazione {
+  white-space: pre-wrap;
+  font-family: inherit;
+  font-size: 0.95rem;
+  background: #f7f9fb;
+  border: 1px solid #d9dadb;
+  border-radius: 4px;
+  padding: 1rem;
+  max-height: 32rem;
+  overflow-y: auto;
+}
