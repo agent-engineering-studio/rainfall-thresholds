@@ -8,6 +8,17 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The calibration bench (`app/`, 0.4.0) opens on a map of Italy on
+  OpenStreetMap (Leaflet, served by the page), with the ISTAT regional
+  boundaries (1 January 2025, generalised, CC BY 4.0, simplified to 800 m in
+  `app/static/data/regioni.geojson`) coloured by how well the national line
+  fits each region. A click opens the region's card in a dialog: the verdict
+  and the hundred dots, the two lines compared, millimetres by duration, how
+  cautious, and what to do next. A list of regions does the same from the
+  keyboard. The technical mode uses the same map. The tiles come from
+  tile.openstreetmap.org (the README says so); without network the
+  boundaries stay on a plain background.
+
 - The calibration bench (`app/`, 0.3.0) is redesigned in two levels. The
   **guided path**, for people outside the field, asks three questions: where
   you are (a tile map of Italy), whether the national threshold holds there

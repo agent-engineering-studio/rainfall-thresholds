@@ -1,37 +1,33 @@
-// Il banco di taratura: percorso guidato e modalità tecnica sulla stessa API.
-// Ogni numero viene dal server (rainfall-thresholds); la pagina lo mostra e lo spiega.
+// Il banco di taratura: la mappa delle regioni (OpenStreetMap, confini ISTAT), la scheda di una
+// regione, la modalità tecnica. Ogni numero viene dal server (rainfall-thresholds).
 "use strict";
 
-const TESSERE = {
-  "Valle d'Aosta": [0, 0, "VdA"], "Lombardia": [1, 0, "Lom"], "Trentino-Alto Adige": [2, 0, "TAA"],
-  "Veneto": [3, 0, "Ven"], "Friuli-Venezia Giulia": [4, 0, "FVG"], "Piemonte": [0, 1, "Pie"],
-  "Emilia-Romagna": [1.5, 1, "EmR"], "Liguria": [0, 2, "Lig"], "Toscana": [1, 2, "Tos"],
-  "Umbria": [2, 2, "Umb"], "Marche": [3, 2, "Mar"], "Lazio": [2, 3, "Laz"], "Abruzzo": [3, 3, "Abr"],
-  "Molise": [4, 3, "Mol"], "Sardegna": [0, 4.2, "Sar"], "Campania": [3, 4, "Cam"], "Puglia": [4.5, 4, "Pug"],
-  "Basilicata": [4, 5, "Bas"], "Calabria": [4, 6, "Cal"], "Sicilia": [3, 7, "Sic"],
-};
 const STAGIONI = [["Tutto l'anno", []], ["Autunno", [9, 10, 11]], ["Inverno", [12, 1, 2]], ["Primavera", [3, 4, 5]], ["Estate", [6, 7, 8]]];
 const AREA = { northern: "Nord", central: "Centro", southern: "Sud", italy: "Italia" };
 const MASCHILI = new Set(["Lazio", "Molise", "Piemonte", "Veneto", "Trentino-Alto Adige", "Friuli-Venezia Giulia"]);
-const SVG = "http://www.w3.org/2000/svg";
+const OSM = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+const ATTRIBUZIONE = '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · confini ISTAT';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const num = (x, c = 1) => x.toLocaleString("it-IT", { maximumFractionDigits: c, minimumFractionDigits: c });
-const intero = (x) => x.toLocaleString("it-IT");
+const intero = (x) => x.toLocaleString("it-IT", { useGrouping: true });
 const di = (r) => /^[AEIOU]/.test(r) ? `dell'${r}` : MASCHILI.has(r) ? `del ${r}` : `della ${r}`;
 const nel = (r) => ["Lazio", "Trentino-Alto Adige", "Friuli-Venezia Giulia"].includes(r) ? `nel ${r}` : `in ${r}`;
 const mmA = (soglia, ore) => soglia.pioggia.find((p) => p.durata_h === ore).pioggia_mm;
 const areaDi = (nome) => (nome.match(/'(\w+)'/) || [])[1] || "italy";
+const colore = (nome) => getComputedStyle(document.documentElement).getPropertyValue(nome).trim();
 
 let CONFIG = null;
+let CONFINI = null;
 const stato = {
   vista: "guida",
-  regione: null, p: 5,                                       // percorso guidato
+  regione: null, p: 5,                                       // la scheda
   regioni: new Set(), stagione: 0, tipi: new Set(), pT: 5,  // modalità tecnica
   mappaT: "aff", esperta: false, eventiEnte: null,
 };
-let attuale = null;      // {richiesta, risposta}: la soglia mostrata, guidata o tecnica
+const mappe = {};        // le mappe Leaflet, create quando la loro vista si apre
+let attuale = null;      // {richiesta, risposta}: la soglia mostrata
 let serieTesto = null;   // il file del pluviometro, letto qui e mai salvato
 let costoRichiesta = null;
 let sequenza = 0;
@@ -50,7 +46,7 @@ async function chiedi(url, corpo) {
 }
 function mostraErrore(id, testo) { const e = $(id); e.textContent = testo; e.hidden = !testo; }
 
-async function tara(richiesta) {
+async function tara(richiesta, mostra) {
   const mia = ++sequenza;
   try {
     const risposta = await chiedi("api/taratura", richiesta);
@@ -59,45 +55,93 @@ async function tara(richiesta) {
     attuale = { richiesta, risposta };
     costoRichiesta = null;
     $("costo").hidden = true;
+    $("per-quale").textContent = `Per la soglia mostrata: ${richiesta.eventi_ente ? "le frane dell'ente" : richiesta.regioni.length ? richiesta.regioni.join(", ") : "tutta Italia"}, T${num(risposta.percentile, 0)}.`;
     esporta();
     abilita();
-    stato.vista === "guida" ? guidaRisultato(risposta) : tecnicaRisultato(risposta);
+    mostra(risposta);
   } catch (e) {
     if (mia === sequenza) mostraErrore("errore", `La soglia non si può calcolare: ${e.message}`);
   }
 }
 
-// ---- mappa a tessere ----
-const TESS = 92, PASSO = 100, MARG = 10;
-function mappa(svg, { scelte, colore, riga2, etichetta }) {
-  svg.innerHTML = `<defs><pattern id="righe-${svg.id}" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="8" stroke="var(--surface)" stroke-width="3"/></pattern></defs>`;
-  for (const [r, [cx, cy, corto]] of Object.entries(TESSERE)) {
-    if (!CONFIG.affidabilita[r]) continue;
-    const c = colore(r), sel = scelte.has(r), x = MARG + cx * PASSO, y = MARG + cy * PASSO;
-    const ink = c.op > 0.5 ? "#ffffff" : "var(--fg)";
-    const g = document.createElementNS(SVG, "g");
-    g.setAttribute("class", "tessera"); g.setAttribute("tabindex", "0"); g.setAttribute("role", "button");
-    g.setAttribute("aria-pressed", String(sel)); g.setAttribute("aria-label", etichetta(r)); g.dataset.r = r;
-    g.innerHTML = `<rect x="${x}" y="${y}" width="${TESS}" height="${TESS}" rx="6" fill="${c.fill}" fill-opacity="${c.op}"/>
-      ${c.righe ? `<rect x="${x}" y="${y}" width="${TESS}" height="${TESS}" rx="6" fill="url(#righe-${svg.id})"/>` : ""}
-      <rect class="bordo" x="${x + 2}" y="${y + 2}" width="${TESS - 4}" height="${TESS - 4}" rx="5" fill="none" stroke="${sel ? "var(--fg)" : "none"}" stroke-width="${sel ? 5 : 0}"/>
-      <text x="${x + TESS / 2}" y="${y + 42}" text-anchor="middle" font-size="22" font-weight="700" fill="${ink}">${corto}</text>
-      <text x="${x + TESS / 2}" y="${y + 68}" text-anchor="middle" font-size="16" fill="${ink}">${esc(riga2(r))}</text>`;
-    svg.appendChild(g);
+// ---- affidabilità della soglia nazionale, in parole e colori ----
+function giudizio(a) {
+  if (a.frane < CONFIG.minimo_frane) return { cls: "neutra", breve: "poche frane: non si può dire", colore: "--few" };
+  if (a.posizione === "high") return { cls: "alta", breve: "soglia nazionale troppo alta qui", colore: "--high" };
+  if (a.posizione === "low") return { cls: "bassa", breve: "soglia nazionale più prudente del necessario", colore: "--low" };
+  return { cls: "ok", breve: "la soglia nazionale va bene", colore: "--fit" };
+}
+const LEGENDA_AFF = [["--high", "Soglia nazionale troppo alta"], ["--fit", "Va bene"], ["--low", "Più prudente del necessario"], ["--few", "Poche frane: non si può dire"]];
+function legenda(id, voci) {
+  $(id).innerHTML = voci.map(([c, t, o = 0.65]) => `<span><i style="background:var(${c});opacity:${o}"></i>${esc(t)}</span>`).join("");
+}
+
+// ---- mappe Leaflet ----
+function nuovaMappa(id, { stile, suClic, suggerimento }) {
+  const m = L.map(id, { scrollWheelZoom: false, minZoom: 4, maxZoom: 11, zoomSnap: 0.25 });
+  L.tileLayer(OSM, { maxZoom: 19, attribution: ATTRIBUZIONE }).addTo(m);
+  const strato = L.geoJSON(CONFINI, {
+    style: (f) => stile(f.properties.regione),
+    onEachFeature: (f, layer) => {
+      const r = f.properties.regione;
+      layer.bindTooltip(() => suggerimento(r), { sticky: true, direction: "top" });
+      layer.on("click", (e) => suClic(r, e.originalEvent.shiftKey || e.originalEvent.ctrlKey || e.originalEvent.metaKey));
+      layer.on("mouseover", () => layer.setStyle({ weight: 3 }));
+      layer.on("mouseout", () => strato.resetStyle(layer));
+    },
+  }).addTo(m);
+  const italia = strato.getBounds();
+  m.fitBounds(italia, { padding: [8, 8] });
+  m.setMaxBounds(italia.pad(0.6));
+  return { mappa: m, strato };
+}
+function stileAff(r, scelta) {
+  const a = CONFIG.affidabilita[r];
+  if (!a) return { stroke: false, fill: false };
+  const g = giudizio(a);
+  return {
+    color: colore("--fg"), weight: scelta ? 3.5 : 1, opacity: 0.9,
+    fillColor: colore(g.colore), fillOpacity: scelta ? 0.75 : 0.5,
+    dashArray: g.cls === "neutra" ? "4 4" : null,
+  };
+}
+function stileFrane(r, scelta) {
+  const a = CONFIG.affidabilita[r];
+  if (!a) return { stroke: false, fill: false };
+  const top = Math.max(...Object.values(CONFIG.affidabilita).map((x) => x.frane));
+  return { color: colore("--fg"), weight: scelta ? 3.5 : 1, opacity: 0.9, fillColor: colore("--primary"), fillOpacity: 0.12 + 0.68 * Math.sqrt(a.frane / top) };
+}
+function suggerimento(r) {
+  const a = CONFIG.affidabilita[r];
+  return a ? `<b>${esc(r)}</b><br>${intero(a.frane)} frane · ${esc(giudizio(a).breve)}` : esc(r);
+}
+function mappaGuida() {
+  if (!mappe.g) {
+    mappe.g = nuovaMappa("mappa-g", {
+      stile: (r) => stileAff(r, r === stato.regione),
+      suClic: (r) => apriScheda(r),
+      suggerimento,
+    });
+    legenda("legenda-g", LEGENDA_AFF);
+  } else {
+    mappe.g.mappa.invalidateSize();
+    mappe.g.strato.setStyle((f) => stileAff(f.properties.regione, f.properties.regione === stato.regione));
   }
 }
-function suTessera(svg, azione) {
-  svg.addEventListener("click", (e) => { const g = e.target.closest(".tessera"); if (g) azione(g.dataset.r, e.shiftKey || e.ctrlKey || e.metaKey); });
-  svg.addEventListener("keydown", (e) => {
-    const g = e.target.closest(".tessera");
-    if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); azione(g.dataset.r, e.shiftKey); }
-  });
-}
-function giudizio(a) {
-  if (a.frane < CONFIG.minimo_frane) return { cls: "neutra", breve: "non si può dire" };
-  if (a.posizione === "high") return { cls: "alta", breve: "troppo alta qui" };
-  if (a.posizione === "low") return { cls: "bassa", breve: "più bassa del necessario" };
-  return { cls: "ok", breve: "funziona come previsto" };
+function mappaTecnica() {
+  const stile = (r) => (stato.mappaT === "frane" ? stileFrane : stileAff)(r, stato.regioni.has(r));
+  if (!mappe.t) {
+    mappe.t = nuovaMappa("mappa-t", { stile, suClic: sceltaTecnica, suggerimento });
+  } else {
+    mappe.t.mappa.invalidateSize();
+    mappe.t.strato.setStyle((f) => stile(f.properties.regione));
+  }
+  legenda("legenda-t", stato.mappaT === "aff" ? LEGENDA_AFF : [["--primary", "Poche frane", 0.2], ["--primary", "Molte frane", 0.8]]);
+  const sel = [...stato.regioni];
+  $("scelta").innerHTML = stato.eventiEnte ? 'Frane: <b>quelle dell\'ente</b> · <button type="button" class="link-btn" id="via-ente">torna al catalogo</button>'
+    : sel.length ? `Scelte: <b>${esc(sel.join(", "))}</b> · <button type="button" class="link-btn" id="tutta">tutta Italia</button>` : "Scelta: <b>tutta Italia</b>";
+  const t = $("tutta"); if (t) t.onclick = () => { stato.regioni.clear(); tecnica(); };
+  const v = $("via-ente"); if (v) v.onclick = () => { stato.eventiEnte = null; tecnica(); };
 }
 
 // ---- grafici ----
@@ -140,35 +184,21 @@ function graficoID(svg, soglia, rif, punti) {
   svg.innerHTML = g + linea(rif, "nazionale") + linea(soglia, "tarata");
 }
 
-// ---- percorso guidato ----
-function guidaMappa() {
-  const r = stato.regione;
-  mappa($("mappa-g"), {
-    scelte: new Set(r ? [r] : []),
-    colore: (x) => ({ fill: "var(--primary)", op: x === r ? 0.85 : 0.14, righe: false }),
-    riga2: (x) => intero(CONFIG.affidabilita[x].frane),
-    etichetta: (x) => `${x}, ${CONFIG.affidabilita[x].frane} frane nel catalogo`,
-  });
+// ---- la scheda di una regione ----
+function apriScheda(r) {
+  stato.regione = r;
+  $("elenco-regioni").value = r;
+  if (mappe.g) mappe.g.strato.setStyle((f) => stileAff(f.properties.regione, f.properties.regione === r));
+  $("scheda-titolo").textContent = r;
+  $("scheda-attesa").hidden = false;
+  $("scheda-dati").hidden = true;
+  if (!$("scheda").open) $("scheda").showModal();
+  tara({ regioni: [r], percentile: stato.p }, scheda);
 }
-function guida() {
-  guidaMappa();
-  if (!stato.regione) {
-    $("dove-testo").innerHTML = `<p class="grande">Toccate la vostra regione sulla mappa.</p><p class="nota">Ogni tessera dice quante frane di quella regione sono nel catalogo.</p>`;
-    $("passo2").classList.add("spento"); $("passo3").classList.add("spento");
-    $("verdetto").innerHTML = `<p class="nota">Prima scegliete la regione.</p>`;
-    $("vostra").innerHTML = `<p class="nota">Prima scegliete la regione.</p>`;
-    $("vostra-grafico").hidden = true;
-    return;
-  }
-  tara({ regioni: [stato.regione], percentile: stato.p });
-}
-function guidaRisultato(r) {
+function scheda(r) {
   const reg = stato.regione, a = CONFIG.affidabilita[reg], gz = giudizio(a), area = AREA[a.area];
   const naz24 = mmA(r.riferimento, 24), v24 = mmA(r.soglia, 24);
-  $("dove-testo").innerHTML = `<p class="grande"><b>${esc(reg)}</b>. Nel catalogo ci sono <b>${intero(a.frane)} frane</b> di questa regione, ognuna con la pioggia che l'ha preceduta.</p>
-    <p>La soglia nazionale che vale qui è quella del <b>${area}</b>: chiede <b>${num(naz24, 0)} mm di pioggia in un giorno</b>, o di più se la pioggia è più breve e intensa.</p>
-    <p class="nota">Toccate un'altra regione per cambiare.</p>`;
-  $("passo2").classList.remove("spento"); $("passo3").classList.remove("spento");
+  $("scheda-intro").innerHTML = `Nel catalogo ci sono <b>${intero(a.frane)} frane</b> ${esc(nel(reg))}, ognuna con la pioggia che l'ha preceduta. La soglia nazionale che vale qui è quella del <b>${area}</b>: chiede <b>${num(naz24, 0)} mm di pioggia in un giorno</b>, o di più se la pioggia è più breve e intensa.`;
 
   const su100 = Math.round(100 * a.quota), da = num(100 * a.da, 0), fino = num(100 * a.a, 0);
   const titolo = {
@@ -195,8 +225,8 @@ function guidaRisultato(r) {
   const consiglio = pochi
     ? `<p><b>Non conviene ancora.</b> Con ${r.frane} frane una soglia ${esc(di(reg))} sola cambierebbe molto con poche frane in più o in meno. Meglio la soglia nazionale, oppure le frane del vostro territorio in modalità tecnica.</p>`
     : gz.cls === "alta" ? `<p><b>Sì, vi conviene.</b> Una soglia tarata sulle frane ${esc(di(reg))} si accorge delle frane che qui partono con meno pioggia.</p>`
-    : gz.cls === "bassa" ? `<p><b>Può convenire.</b> Coglierebbe le stesse frane, superandosi meno spesso quando non succede niente.</p>`
-    : `<p><b>Non è necessaria.</b> La soglia nazionale va già bene qui; una vostra cambierebbe poco. Potete comunque confrontarle.</p>`;
+    : gz.cls === "bassa" ? "<p><b>Può convenire.</b> Coglierebbe le stesse frane, superandosi meno spesso quando non succede niente.</p>"
+    : "<p><b>Non è necessaria.</b> La soglia nazionale va già bene qui; una vostra cambierebbe poco. Potete comunque confrontarle.</p>";
   const quale = { 1: "molto prudente", 5: "prudente", 10: "meno prudente" }[stato.p];
   $("vostra").innerHTML = `${consiglio}
     <div class="confronto">
@@ -205,49 +235,36 @@ function guidaRisultato(r) {
     </div>`;
   $("vostra-didascalia").textContent = `Più la pioggia dura, più ne serve in tutto. Linea piena: la soglia ${di(reg)}; tratteggio: quella nazionale.`;
   graficoMm($("grafico-g"), r.soglia, r.riferimento, { tua: reg, naz: `nazionale ${area}` });
-  $("vostra-grafico").hidden = false;
+  $("scheda-attesa").hidden = true;
+  $("scheda-dati").hidden = false;
 }
-suTessera($("mappa-g"), (r) => { stato.regione = r; guida(); });
+$("chiudi").addEventListener("click", () => $("scheda").close());
+$("scheda").addEventListener("click", (e) => { if (e.target === $("scheda")) $("scheda").close(); });  // clic fuori
+$("elenco-regioni").addEventListener("change", (e) => { if (e.target.value) apriScheda(e.target.value); });
 document.querySelectorAll("#perc-g [data-p]").forEach((b) => b.addEventListener("click", () => {
-  stato.p = Number(b.dataset.p); premi(b.parentNode, b); guida();
+  stato.p = Number(b.dataset.p); premi(b.parentNode, b); apriScheda(stato.regione);
 }));
 document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
+  $("scheda").close();
   apri($(b.dataset.tab)); $("schede").scrollIntoView({ behavior: "smooth", block: "start" });
 }));
 
 // ---- modalità tecnica ----
-function tecnicaMappa() {
-  mappa($("mappa-t"), {
-    scelte: stato.regioni,
-    colore: (r) => {
-      const a = CONFIG.affidabilita[r];
-      if (stato.mappaT === "frane") {
-        const top = Math.max(...Object.values(CONFIG.affidabilita).map((x) => x.frane));
-        return { fill: "var(--primary)", op: 0.12 + 0.78 * Math.sqrt(a.frane / top), righe: false };
-      }
-      if (a.frane < CONFIG.minimo_frane) return { fill: "var(--few)", op: 0.35, righe: true };
-      return { fill: a.posizione === "high" ? "var(--high)" : a.posizione === "low" ? "var(--low)" : "var(--fit)", op: 0.78, righe: false };
-    },
-    riga2: (r) => stato.mappaT === "frane" ? intero(CONFIG.affidabilita[r].frane) : `${num(100 * CONFIG.affidabilita[r].quota, 1)} %`,
-    etichetta: (r) => `${r}: ${CONFIG.affidabilita[r].frane} frane, ${num(100 * CONFIG.affidabilita[r].quota, 1)} % sotto la T5 nazionale`,
-  });
-  const L = stato.mappaT === "aff"
-    ? [["var(--high)", .78, "Alta (> 5 % sotto)"], ["var(--fit)", .78, "Come attesa"], ["var(--low)", .78, "Bassa (< 5 % sotto)"], ["var(--few)", .35, `n < ${CONFIG.minimo_frane}`]]
-    : [["var(--primary)", .2, "Poche frane"], ["var(--primary)", .9, "Molte frane"]];
-  $("legenda").innerHTML = L.map(([c, o, t]) => `<span><i style="background:${c};opacity:${o}"></i>${esc(t)}</span>`).join("");
-  const sel = [...stato.regioni];
-  $("scelta").innerHTML = stato.eventiEnte ? "Frane: <b>quelle dell'ente</b> · <button type=\"button\" class=\"link-btn\" id=\"via-ente\">torna al catalogo</button>"
-    : sel.length ? `Scelte: <b>${esc(sel.join(", "))}</b> · <button type="button" class="link-btn" id="tutta">tutta Italia</button>` : "Scelta: <b>tutta Italia</b>";
-  const t = $("tutta"); if (t) t.onclick = () => { stato.regioni.clear(); tecnica(); };
-  const v = $("via-ente"); if (v) v.onclick = () => { stato.eventiEnte = null; tecnica(); };
+function sceltaTecnica(r, piu) {
+  stato.eventiEnte = null;
+  if (piu) { stato.regioni.has(r) ? stato.regioni.delete(r) : stato.regioni.add(r); }
+  else if (stato.regioni.size === 1 && stato.regioni.has(r)) stato.regioni.clear();
+  else stato.regioni = new Set([r]);
+  if (stato.regioni.size === 1) stato.regione = [...stato.regioni][0];
+  tecnica();
 }
 function tecnica() {
-  tecnicaMappa();
+  mappaTecnica();
   const richiesta = {
     regioni: [...stato.regioni], mesi: STAGIONI[stato.stagione][1], tipi: [...stato.tipi], percentile: stato.pT,
   };
   if (stato.eventiEnte) richiesta.eventi_ente = stato.eventiEnte;
-  tara(richiesta);
+  tara(richiesta, tecnicaRisultato);
 }
 function tecnicaRisultato(r) {
   const area = areaDi(r.riferimento.nome), n = r.frane;
@@ -281,14 +298,6 @@ function tecnicaRisultato(r) {
     ka.className = "esito neutra"; ka.textContent = "sceglietene una sola";
   }
 }
-suTessera($("mappa-t"), (r, piu) => {
-  stato.eventiEnte = null;
-  if (piu) { stato.regioni.has(r) ? stato.regioni.delete(r) : stato.regioni.add(r); }
-  else if (stato.regioni.size === 1 && stato.regioni.has(r)) stato.regioni.clear();
-  else stato.regioni = new Set([r]);
-  if (stato.regioni.size === 1) stato.regione = [...stato.regioni][0];
-  tecnica();
-});
 function filtro(contenitore, etichetta, attivo, azione) {
   const b = document.createElement("button");
   b.type = "button"; b.className = "filtro"; b.textContent = etichetta; b.setAttribute("aria-pressed", String(attivo));
@@ -304,8 +313,8 @@ function filtri() {
   }
 }
 function premi(gruppo, btn) { gruppo.querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b === btn))); }
-$("m-aff").addEventListener("click", (e) => { stato.mappaT = "aff"; premi(e.target.parentNode, e.target); tecnicaMappa(); });
-$("m-frane").addEventListener("click", (e) => { stato.mappaT = "frane"; premi(e.target.parentNode, e.target); tecnicaMappa(); });
+$("m-aff").addEventListener("click", (e) => { stato.mappaT = "aff"; premi(e.target.parentNode, e.target); mappaTecnica(); });
+$("m-frane").addEventListener("click", (e) => { stato.mappaT = "frane"; premi(e.target.parentNode, e.target); mappaTecnica(); });
 $("g-mm").addEventListener("click", (e) => { stato.esperta = false; premi(e.target.parentNode, e.target); if (attuale) tecnicaRisultato(attuale.risposta); });
 $("g-id").addEventListener("click", (e) => { stato.esperta = true; premi(e.target.parentNode, e.target); if (attuale) tecnicaRisultato(attuale.risposta); });
 document.querySelectorAll("#perc-t [data-p]").forEach((b) => b.addEventListener("click", () => { stato.pT = Number(b.dataset.p); premi(b.parentNode, b); tecnica(); }));
@@ -402,15 +411,19 @@ function vista(v) {
   $("guida").hidden = v !== "guida"; $("tecnica").hidden = v !== "tecnica";
   $("v-guida").setAttribute("aria-pressed", String(v === "guida"));
   $("v-tecnica").setAttribute("aria-pressed", String(v === "tecnica"));
-  if (v === "tecnica" && stato.regione && !stato.regioni.size) stato.regioni = new Set([stato.regione]);
-  v === "guida" ? guida() : tecnica();
+  if (v === "tecnica") {
+    if (stato.regione && !stato.regioni.size) stato.regioni = new Set([stato.regione]);
+    tecnica();
+  } else {
+    mappaGuida();
+  }
 }
 // #tecnico apre la modalità tecnica: un link si può salvare o mandare a un collega.
 $("v-guida").addEventListener("click", () => { history.replaceState(null, "", location.pathname); vista("guida"); });
 $("v-tecnica").addEventListener("click", () => { history.replaceState(null, "", "#tecnico"); vista("tecnica"); });
 
 async function avvio() {
-  CONFIG = await chiedi("api/config");
+  [CONFIG, CONFINI] = await Promise.all([chiedi("api/config"), chiedi("data/regioni.geojson")]);
   if (CONFIG.ente) { $("ente").textContent = CONFIG.ente; document.title = `${CONFIG.ente} · banco di taratura`; }
   $("bollettino").href = CONFIG.bollettino;
   $("fonte").textContent = CONFIG.fonte;
@@ -418,8 +431,9 @@ async function avvio() {
   $("relazione-spenta").hidden = CONFIG.relazione;
   const totale = Object.values(CONFIG.affidabilita).reduce((s, a) => s + a.frane, 0);
   $("n-catalogo").textContent = intero(totale);
-  if (CONFIG.regione && CONFIG.affidabilita[CONFIG.regione]) stato.regione = CONFIG.regione;
+  for (const r of Object.keys(CONFIG.affidabilita).sort((a, b) => a.localeCompare(b, "it"))) $("elenco-regioni").add(new Option(r, r));
   filtri();
   vista(location.hash === "#tecnico" ? "tecnica" : "guida");
+  if (stato.vista === "guida" && CONFIG.regione && CONFIG.affidabilita[CONFIG.regione]) apriScheda(CONFIG.regione);
 }
 avvio().catch((e) => mostraErrore("errore", `La pagina non riesce a leggere la configurazione: ${e.message}`));
