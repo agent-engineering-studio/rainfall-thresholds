@@ -2,7 +2,9 @@
 # page itself (no CDN). Built from the root of the repository, because the app
 # runs on the library of this repository:
 #
-#   docker compose up taratura       http://localhost:3001
+#   make up                          http://localhost:3001
+#
+# The `checks` stage runs the tests of the app while it is built (`make build`).
 FROM node:22-slim AS vendor
 WORKDIR /vendor
 COPY app/package.json ./
@@ -10,7 +12,7 @@ RUN npm install --no-audit --no-fund --silent \
     && mkdir -p bootstrap-italia \
     && cp -R node_modules/bootstrap-italia/dist/css node_modules/bootstrap-italia/dist/fonts bootstrap-italia/
 
-FROM python:3.13-slim
+FROM python:3.13-slim AS ui
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /bin/uv
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     UV_COMPILE_BYTECODE=1 \
@@ -38,3 +40,19 @@ RUN python -c "from taratura.api import catalogo; assert len(catalogo()) == 5974
 EXPOSE 8000
 USER nobody
 CMD ["uvicorn", "taratura.api:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+
+
+FROM python:3.13-slim AS checks
+COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /bin/uv
+ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_LINK_MODE=copy \
+    UV_NO_CACHE=1 \
+    PATH=/opt/venv/bin:$PATH \
+    PYTHONUNBUFFERED=1
+WORKDIR /srv
+COPY pyproject.toml uv.lock README.md LICENSE ./
+COPY src src
+COPY app app
+WORKDIR /srv/app
+RUN uv sync --locked
+RUN pytest -q && uv run --no-sync --with mypy mypy --strict src tests

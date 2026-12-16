@@ -22,8 +22,9 @@ TARATURA_ENTE="Comune di Gioia del Colle" TARATURA_REGIONE=Puglia docker compose
 Con [uv](https://docs.astral.sh/uv/) e Node:
 
 ```bash
-make app        # scarica Bootstrap Italia in static/vendor e avvia su http://127.0.0.1:8000
-make app-test   # i test dell'API
+sh app/vendor.sh                                   # Bootstrap Italia in static/vendor
+cd app && uv run uvicorn taratura.api:app --reload # http://127.0.0.1:8000
+cd app && uv run pytest                            # i test dell'API
 ```
 
 | Variabile | Che cosa fa | Senza |

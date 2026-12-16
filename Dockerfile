@@ -1,10 +1,11 @@
-# rainfall-thresholds with the example notebooks and the benchmark.
+# rainfall-thresholds in two images (`make build` builds both, from compose.yaml):
 #
-#   docker compose up notebooks  the notebooks, on http://localhost:8881
-#   make docker-bench            the benchmark
+#   notebooks   the example notebooks, on http://localhost:8881 (`make up`)
+#   checks      the CI gate, run while the image is built: ruff, mypy --strict,
+#               pytest with 100 % coverage, the benchmarks. A failure stops the build.
 #
 # The names come from compose.yaml: rainfall-thresholds-notebooks.
-FROM python:3.13-slim
+FROM python:3.13-slim AS base
 
 COPY --from=ghcr.io/astral-sh/uv:0.13 /uv /bin/uv
 
@@ -21,6 +22,9 @@ ENV UV_PROJECT_ENVIRONMENT=/opt/venv \
     PYTHONUNBUFFERED=1
 
 WORKDIR /app
+
+
+FROM base AS notebooks
 
 # The dependencies first: this layer is rebuilt only when they change.
 COPY pyproject.toml uv.lock ./
@@ -41,3 +45,15 @@ EXPOSE 8888
 WORKDIR /app/notebooks
 CMD ["jupyter", "lab", "--ip=0.0.0.0", "--port=8888", "--no-browser", "--allow-root", \
      "--ServerApp.token=", "--ServerApp.password=", "--ServerApp.root_dir=/app"]
+
+
+FROM base AS checks
+COPY pyproject.toml uv.lock ./
+RUN uv sync --locked --no-install-project
+COPY . .
+RUN uv sync --locked
+RUN ruff check && ruff format --check \
+    && mypy \
+    && pytest --cov --cov-report=term-missing \
+    && python -m benchmarks.run --check \
+    && python -m benchmarks.faithful --check

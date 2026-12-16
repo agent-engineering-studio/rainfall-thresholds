@@ -568,16 +568,15 @@ with Docker alone:
 
 ```bash
 uv run --group examples jupyter lab notebooks/
-make docker                    # the bench (3001), the notebooks (8881)
-docker compose up notebooks    # the notebooks alone: http://localhost:8881
-make docker-bench              # the benchmark, in a container
-make down                      # stop and remove the containers
+make build    # every image; the tests and the benchmarks run inside the build
+make up       # the bench (http://localhost:3001) and the notebooks (http://localhost:8881)
+make down     # stop and remove the containers
 ```
 
-`make help` lists every command. The containers are named after the library
-(`rainfall-thresholds-ui`, `-notebooks`) and the ports clash with no
-sister library, so all of them run on one machine; for a second copy of this
-one, change the prefix and the ports (`make docker NAME=rt-dev TARATURA_PORT=3101 ...`).
+The Makefile has these three commands only. The containers are named after
+the library (`rainfall-thresholds-ui`, `-notebooks`) and the ports clash with
+no sister library, so all of them run on one machine; for a second copy of
+this one, change the prefix and the ports (`make up NAME=rt-dev TARATURA_PORT=3101 ...`).
 
 ## A calibration bench for public bodies
 
@@ -741,8 +740,8 @@ reconstruction, examples from other countries. See
 
 ```bash
 uv sync
-make check     # ruff, mypy --strict, pytest with 100 % coverage
-make figures   # redraw the README charts (docs/make_figures.py)
+uv run pytest --cov            # the tests, 100 % coverage
+make build                     # the whole gate in Docker: ruff, mypy --strict, tests, benchmarks
 ```
 
 ⭐ If you find it useful, a star helps others find it.

@@ -21,6 +21,13 @@ All notable changes to this project are documented here. The format follows
   `/api/config` adds `affidabilita` (the calibration of every region) and
   `/api/taratura` adds `sotto_riferimento`. The page loads only the fonts of
   Bootstrap Italia, with its own light and dark colours.
+- The Makefile has three commands: `make build` builds every image and runs
+  the CI gate inside the build (ruff, `mypy --strict`, pytest at 100 %, the
+  benchmarks, the tests of `app/`: a failure stops it), `make up` starts the
+  calibration bench (3001) and the notebooks (8881) in the background, `make
+  down` removes them. The other targets are gone; their `uv` commands are in
+  CONTRIBUTING.md. The `bench` and `python` services are gone from
+  compose.yaml: the benchmarks run in `make build`.
 
 ### Added
 
