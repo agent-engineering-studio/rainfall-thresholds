@@ -4,6 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    # Mondays: notebook 04 joins dpc-radar and ispra-idrogeo over the network,
+    # so it runs on a schedule, where a change in their APIs shows up.
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.12", "3.13"]
+        python: ["3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v7
       - name: Install uv
@@ -80,3 +85,19 @@ jobs:
       - run: uv sync --locked
       - run: uv run pytest
       - run: uv run --with mypy mypy --strict src tests
+
+  notebook-network:
+    # Only on the schedule or by hand: it needs the network and the sister libraries.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --locked --group examples
+      - name: Notebook 04 runs against the live services
+        working-directory: notebooks
+        run: uv run --group examples jupyter nbconvert --to notebook --execute --output-dir /tmp/run 04_*.ipynb
