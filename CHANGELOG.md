@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The calibration bench (`app/`, 0.2.0) writes a draft technical report
+  with Claude (`POST /api/relazione`, section 5 of the page). Optional: off
+  without `ANTHROPIC_API_KEY`. The bench recomputes the threshold and the
+  cost, Claude writes from those facts only, and `check_text` (Italian)
+  checks every number with its unit: one rewrite, then no draft. The alert
+  rule and the "to be read and signed" note are added by the code. Only
+  summary numbers reach Claude, never the gauge series nor the landslide
+  dates. The wheel does not change and does not depend on `anthropic`.
+
 ## [0.8.0] - 2026-12-16
 
 The quality of a threshold as the Italian literature measures it: the true

@@ -4,6 +4,9 @@
 const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
 const $ = (id) => document.getElementById(id);
 let ultima = null;
+let richiesta = null; // il corpo dell'ultima taratura
+let costoMisurato = null; // serie e frane dell'ultimo costo misurato
+let relazioneAttiva = false;
 
 const numero = (x, cifre = 1) =>
   typeof x === "number" ? x.toLocaleString("it-IT", { maximumFractionDigits: cifre }) : x;
@@ -53,6 +56,8 @@ async function avvio() {
   }
   MESI.forEach((m, i) => $("mesi").appendChild(casella(i + 1, m, "mese")));
   for (const [k, v] of Object.entries(c.tipi)) $("tipi").appendChild(casella(k, v, "tipo"));
+  relazioneAttiva = c.relazione === true;
+  $("relazione-spenta").classList.toggle("d-none", relazioneAttiva);
 }
 
 function eventiEnte() {
@@ -72,6 +77,8 @@ async function tara() {
   if (ente.length) corpo.eventi_ente = ente;
   try {
     ultima = await chiedi("api/taratura", corpo);
+    richiesta = corpo;
+    costoMisurato = null;
   } catch (e) {
     $("errore").textContent = `La soglia non si può tarare: ${e.message}`;
     $("errore").classList.remove("d-none");
@@ -103,6 +110,8 @@ function mostra(r) {
   $("esporta").href = `api/esporta?${q}`;
   $("esporta").classList.remove("disabled");
   $("esporta").removeAttribute("aria-disabled");
+  $("scrivi").disabled = !relazioneAttiva;
+  $("relazione").classList.add("d-none");
 }
 
 function grafico(r) {
@@ -172,10 +181,47 @@ async function misura() {
   ]));
   $("costo").classList.remove("d-none");
   $("stato-costo").textContent = "misurato sui dati caricati";
+  costoMisurato = { serie: corpo.serie, frane: corpo.frane };
+}
+
+async function scrivi() {
+  $("errore-relazione").classList.add("d-none");
+  if (!richiesta) return;
+  $("scrivi").disabled = true;
+  $("attesa").classList.remove("d-none");
+  try {
+    const r = await fetch("api/relazione", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ taratura: richiesta, costo: costoMisurato }),
+    });
+    const c = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      let msg = c.errore || `errore ${r.status}`;
+      if (c.numeri) msg += ` Numeri sbagliati: ${c.numeri.map((n) => n.said).join(", ")}.`;
+      throw new Error(msg);
+    }
+    // Il testo del modello va in un <pre> come testo, mai come HTML.
+    $("testo-relazione").textContent = c.testo;
+    $("controllo").textContent = `Numeri controllati (${c.modello}, ${c.controllo.tentativi === 1
+      ? "prima stesura" : "dopo una riscrittura"})`;
+    const vecchio = $("scarica-relazione").href;
+    if (vecchio.startsWith("blob:")) URL.revokeObjectURL(vecchio);
+    $("scarica-relazione").href = URL.createObjectURL(
+      new Blob([c.testo], { type: "text/markdown;charset=utf-8" }));
+    $("relazione").classList.remove("d-none");
+  } catch (e) {
+    $("errore-relazione").textContent = `La bozza non è stata scritta: ${e.message}`;
+    $("errore-relazione").classList.remove("d-none");
+  } finally {
+    $("attesa").classList.add("d-none");
+    $("scrivi").disabled = !relazioneAttiva;
+  }
 }
 
 $("tara").addEventListener("click", tara);
 $("misura").addEventListener("click", misura);
+$("scrivi").addEventListener("click", scrivi);
 avvio().catch((e) => {
   $("errore").textContent = `La pagina non riesce a leggere la configurazione: ${e.message}`;
   $("errore").classList.remove("d-none");

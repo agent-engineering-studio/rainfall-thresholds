@@ -130,6 +130,25 @@
       <p>La soglia come blocco YAML (alpha, beta), con la fonte e il percentile.</p>
       <a id="esporta" class="btn btn-outline-primary disabled" href="#" aria-disabled="true">Scarica la soglia</a>
     </section>
+
+    <section class="mb-5" aria-labelledby="t5">
+      <h2 id="t5" class="h4">5. Relazione tecnica</h2>
+      <p>Una bozza della relazione per gli atti dell'ente, scritta da Claude con la soglia e, se
+        l'avete misurato, il costo in falsi allarmi. Ogni numero del testo viene confrontato con i
+        calcoli, con la sua unità: se la bozza ne cita uno sbagliato, non si mostra.</p>
+      <p class="small text-muted">A Claude (Anthropic) vanno solo i numeri riassunti della taratura
+        e del costo: non la serie del pluviometro né le date delle frane.</p>
+      <p id="relazione-spenta" class="small d-none">La relazione non è configurata su questo banco:
+        serve la variabile <code>ANTHROPIC_API_KEY</code> (vedi il README del banco).</p>
+      <button id="scrivi" class="btn btn-outline-primary" type="button" disabled>Scrivi la bozza</button>
+      <span id="attesa" class="small ms-2 d-none" role="status">Claude sta scrivendo, ci vuole un minuto…</span>
+      <div id="errore-relazione" class="alert alert-danger d-none mt-3" role="alert"></div>
+      <div id="relazione" class="d-none mt-3">
+        <p class="small"><span id="controllo" class="badge bg-success"></span></p>
+        <pre id="testo-relazione" class="relazione"></pre>
+        <a id="scarica-relazione" class="btn btn-outline-primary" href="#" download="relazione-soglia.md">Scarica la bozza (.md)</a>
+      </div>
+    </section>
   </main>
 
   <footer class="container small text-muted mb-4">

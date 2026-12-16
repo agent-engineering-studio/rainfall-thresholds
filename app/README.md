@@ -31,6 +31,9 @@ make app-test   # i test dell'API
 | `TARATURA_ENTE` | il nome dell'ente in testata | "Banco di taratura" |
 | `TARATURA_REGIONE` | la regione selezionata all'apertura, scritta come in e-ITALICA (`Puglia`, `Emilia-Romagna`); un nome sconosciuto è ignorato | nessuna: tutta Italia |
 | `TARATURA_PORT` | la porta con Docker | 3001 |
+| `ANTHROPIC_API_KEY` | la chiave per la relazione tecnica scritta da Claude | la relazione è spenta |
+| `TARATURA_RELAZIONE` | `0` spegne la relazione anche con la chiave; `1` la accende senza la variabile (profilo `ant auth login`) | accesa se c'è la chiave |
+| `TARATURA_MODELLO` | il modello di Claude per la relazione | `claude-opus-5-5` |
 
 La porta è aperta solo su `127.0.0.1`: per pubblicarla, mettetela dietro il
 proxy del vostro sito.
@@ -47,6 +50,18 @@ proxy del vostro sito.
    pioggia, allerte (eventi sopra soglia), frane colte e mancate, allerte per
    frana colta. Un'ora mancante va lasciata vuota, mai scritta 0.
 4. **Esporta.** La soglia come blocco YAML.
+5. **Relazione tecnica.** Una bozza per gli atti dell'ente, scritta da Claude
+   (facoltativa: serve `ANTHROPIC_API_KEY`). Il banco ricalcola soglia e
+   costo, ne fa un elenco di fatti con l'unità nel nome, e Claude scrive dai
+   fatti. Poi ogni numero della bozza è cercato fra i fatti, con la sua unità
+   (`rainfall_thresholds.check.check_text`, in italiano): un numero inventato,
+   arrotondato male o in mm/h al posto di mm fa riscrivere la bozza una volta;
+   se sbaglia ancora, la bozza non si mostra. La regola sull'allerta e la nota
+   «da rileggere e firmare» le aggiunge il codice, non il modello.
+
+   A Claude vanno solo i numeri riassunti: mai la serie del pluviometro né le
+   date delle frane. Su un rifiuto la richiesta passa da sola a un altro
+   modello (`fallbacks`, lato server).
 
 ## L'API
 
@@ -56,6 +71,7 @@ proxy del vostro sito.
 | `POST /api/taratura` | `{regioni, mesi, tipi, percentile}` oppure `{eventi_ente: [[ore, mm], ...]}` → la soglia |
 | `POST /api/costo` | `{alpha, beta, serie: "ora,mm\n...", frane: ["AAAA-MM-GG", ...]}` → il costo |
 | `GET /api/esporta?alpha=&beta=` | la soglia in YAML |
+| `POST /api/relazione` | `{taratura: <come /api/taratura>, costo: <come /api/costo> \| null}` → `{testo, modello, controllo, fatti}`; 503 senza chiave, 422 se i numeri restano sbagliati, 502 se Claude non risponde |
 
 ## Dati
 
