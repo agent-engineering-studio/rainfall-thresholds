@@ -94,7 +94,8 @@ and `calibration_of` take the ISTAT region code too.
   ("Emilia-Romagna", "Trentino-Alto Adige").
 - **T5 misses 5 % of past landslides by construction**, and says nothing of
   false alarms. To measure them: `rainfall_thresholds.measure`
-  (`skill_at_budget`, `auc`), comparing two scores at the same alert budget.
+  (`skill_at_budget`, `auc`), comparing two scores at the same alert budget;
+  `roc` and `best_cutoff` (highest TSS) to read a cutoff off past data.
 - **These are not the published e-ITALICA thresholds**: they are this
   library's fit on the e-ITALICA data.
 - **Units are fixed:** hours, mm, mm/h. The series must be hourly.
