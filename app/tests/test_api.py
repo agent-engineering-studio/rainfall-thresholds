@@ -168,3 +168,22 @@ def test_the_method_page_is_served_with_its_sections(client: TestClient) -> None
     for sezione in ("taratura", "regioni", "falsi-allarmi", "limiti", "fonti"):
         assert f'id="{sezione}"' in pagina.text
     assert client.get("/metodo.js").status_code == 200
+
+
+def test_the_landslides_of_the_map_are_shallow_and_scored() -> None:
+    import json
+
+    dati = json.loads((api.STATIC / "data" / "frane.json").read_text(encoding="utf-8"))
+    assert dati["licenza"] == "CC BY-SA 4.0"
+    assert "idrogeo.isprambiente.it" in dati["fonte"]
+    frane = dati["frane"]
+    assert len(frane) > 1000
+    assert {f["stato"] for f in frane} <= {"sopra", "sotto", "nessuna", "non_misurata"}
+    assert set(dati["tipi_tenuti"]) == {f["tipo"] for f in frane}
+    assert "Crollo/Ribaltamento" not in dati["tipi_tenuti"]
+    for f in frane:
+        assert 35 < f["lat"] < 48 and 6 < f["lon"] < 19
+        if f["stato"] in ("sopra", "sotto"):
+            # The colour agrees with the numbers: above the line is rain >= the line.
+            assert (f["stato"] == "sopra") == (f["eccesso"] >= 0)
+            assert f["radar_mm"] >= 0 and f["soglia_mm"] > 0

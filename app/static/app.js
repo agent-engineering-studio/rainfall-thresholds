@@ -20,6 +20,16 @@ const colore = (nome) => getComputedStyle(document.documentElement).getPropertyV
 
 let CONFIG = null;
 let CONFINI = null;
+let FRANE = null;
+// Le frane sulla mappa: come stava la pioggia del radar rispetto alla soglia nazionale.
+const STATI = {
+  sopra: { colore: "--fit", etichetta: "Pioggia sopra la soglia: l'avrebbe riconosciuta" },
+  sotto: { colore: "--high", etichetta: "Pioggia sotto la soglia, secondo il radar" },
+  nessuna: { colore: "--few", etichetta: "Nessuna pioggia vista dal radar nei 2 giorni prima" },
+  non_misurata: { colore: "--surface", etichetta: "Pioggia non misurata" },
+};
+const MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+const giorno = (iso) => { const [a, m, g] = iso.split("-").map(Number); return `${g} ${MESI[m - 1]} ${a}`; };
 const stato = {
   vista: "guida",
   regione: null, p: 5,                                       // la scheda
@@ -78,7 +88,9 @@ function legenda(id, voci) {
 
 // ---- mappe Leaflet ----
 function nuovaMappa(id, { stile, suClic, suggerimento }) {
-  const m = L.map(id, { scrollWheelZoom: false, minZoom: 4, maxZoom: 11, zoomSnap: 0.25 });
+  // Tutto in SVG: i punti delle frane, aggiunti dopo, stanno sopra le regioni anche per i clic.
+  // Zoom interi: a zoom frazionari le tessere OSM, ingrandite, lasciano giunture visibili.
+  const m = L.map(id, { scrollWheelZoom: false, minZoom: 4, maxZoom: 13, zoomSnap: 1 });
   L.tileLayer(OSM, { maxZoom: 19, attribution: ATTRIBUZIONE }).addTo(m);
   const strato = L.geoJSON(CONFINI, {
     style: (f) => stile(f.properties.regione),
@@ -115,19 +127,69 @@ function suggerimento(r) {
   const a = CONFIG.affidabilita[r];
   return a ? `<b>${esc(r)}</b><br>${intero(a.frane)} frane · ${esc(giudizio(a).breve)}` : esc(r);
 }
+function stileContorno(r, scelta) {
+  // Riempimento trasparente ma presente: il clic dentro la regione resta attivo.
+  return { color: colore("--contorno"), weight: scelta ? 3 : 1.3, opacity: scelta ? 0.95 : 0.75, fill: true, fillColor: colore("--primary"), fillOpacity: scelta ? 0.1 : 0 };
+}
 function mappaGuida() {
   if (!mappe.g) {
     mappe.g = nuovaMappa("mappa-g", {
-      stile: (r) => stileAff(r, r === stato.regione),
+      stile: (r) => stileContorno(r, r === stato.regione),
       suClic: (r) => apriScheda(r),
-      suggerimento,
+      suggerimento: (r) => `<b>${esc(r)}</b><br>tocca per la regione`,
     });
-    legenda("legenda-g", LEGENDA_AFF);
+    for (const f of FRANE.frane) {
+      const s = STATI[f.stato];
+      L.circleMarker([f.lat, f.lon], {
+        radius: 5, weight: 1.2, color: colore("--contorno"), opacity: 0.8,
+        fillColor: colore(s.colore), fillOpacity: f.stato === "non_misurata" ? 0.6 : 0.9,
+      }).bindTooltip(`${esc(f.comune || f.regione)} · ${giorno(f.data)}`, { direction: "top" })
+        .on("click", (e) => { L.DomEvent.stopPropagation(e); apriFrana(f); })
+        .addTo(mappe.g.mappa);
+    }
+    legenda("legenda-g", Object.values(STATI).map((s) => [s.colore, s.etichetta, 0.9]));
+    const conta = (k) => FRANE.frane.filter((f) => f.stato === k).length;
+    $("frane-nota").textContent = `${intero(FRANE.frane.length)} frane di IdroGEO datate al giorno, 2018–2025: scivolamenti, colate, frane complesse e aree di frane superficiali (crolli, sprofondamenti e frane non classificate sono esclusi). Pioggia del radar sopra la soglia: ${intero(conta("sopra"))}; sotto: ${intero(conta("sotto"))}; nessuna pioggia vista: ${intero(conta("nessuna"))}; non misurata: ${intero(conta("non_misurata"))}. Quasi tutte sono al Nord: IdroGEO data al giorno poche frane altrove.`;
   } else {
     mappe.g.mappa.invalidateSize();
-    mappe.g.strato.setStyle((f) => stileAff(f.properties.regione, f.properties.regione === stato.regione));
+    mappe.g.strato.setStyle((f) => stileContorno(f.properties.regione, f.properties.regione === stato.regione));
   }
 }
+
+// ---- la scheda di una frana ----
+let franaAperta = null;
+function apriFrana(f) {
+  franaAperta = f;
+  const area = AREA[f.area];
+  $("frana-titolo").textContent = `Frana del ${giorno(f.data)}`;
+  $("frana-dove").innerHTML = `<b>${esc(f.comune || "Comune non indicato")}</b> (${esc(f.regione)}) · ${esc(f.tipo.toLowerCase())}`;
+  let esito, cls;
+  if (f.stato === "sopra" || f.stato === "sotto") {
+    const n = Math.round(f.radar_durata_h), ore = n === 1 ? "un'ora" : `${n} ore`;
+    const sopra = f.stato === "sopra";
+    cls = sopra ? "ok" : "alta";
+    esito = `<div class="verdetto ${cls}"><div class="titolo">${sopra ? "La soglia l'avrebbe riconosciuta." : "Secondo il radar, la soglia non l'avrebbe riconosciuta."}</div>
+      <p>Nei due giorni prima il radar della Protezione Civile ha stimato <b>${num(f.radar_mm, 1)} mm di pioggia in ${ore}</b>. Per una pioggia di quella durata la soglia nazionale del ${area} chiede <b>${num(f.soglia_mm, 1)} mm</b>: la pioggia era ${sopra ? "sopra" : "sotto"} la soglia.</p></div>`;
+    const top = Math.max(f.radar_mm, f.soglia_mm) * 1.1;
+    $("frana-barre").innerHTML = `<div class="barre" role="img" aria-label="Pioggia del radar ${num(f.radar_mm, 1)} mm, soglia ${num(f.soglia_mm, 1)} mm">
+      <div class="barra"><span>Pioggia (radar)</span><span class="traccia"><span class="riempi" style="display:block;width:${100 * f.radar_mm / top}%;background:var(${STATI[f.stato].colore})"></span></span><span class="val">${num(f.radar_mm, 1)} mm</span></div>
+      <div class="barra"><span>Soglia nazionale (${area})</span><span class="traccia"><span class="riempi" style="display:block;width:${100 * f.soglia_mm / top}%;background:var(--muted)"></span></span><span class="val">${num(f.soglia_mm, 1)} mm</span></div></div>`;
+  } else {
+    cls = "neutra";
+    esito = f.stato === "nessuna"
+      ? `<div class="verdetto neutra"><div class="titolo">Il radar non ha visto pioggia nei due giorni prima.</div><p>Nessun evento di pioggia di almeno 2 mm. La frana può essere stata innescata da pioggia più vecchia, dalla neve che si scioglie o da altre cause; oppure la pioggia c'è stata e il radar non l'ha vista.</p></div>`
+      : `<div class="verdetto neutra"><div class="titolo">La pioggia di quei giorni non è misurata.</div><p>Il radar non copriva quelle ore: non sappiamo quanta pioggia sia caduta. Non vuol dire che non sia piovuto.</p></div>`;
+    $("frana-barre").innerHTML = "";
+  }
+  $("frana-esito").innerHTML = esito;
+  $("frana-fonte").textContent = `Fonte: IdroGEO (ISPRA), ${f.id}. Pioggia: radar IT-DPC-SRI della Protezione Civile, misurata da Limen.`;
+  if (!$("scheda-frana").open) $("scheda-frana").showModal();
+  history.replaceState(null, "", `#frana-${encodeURIComponent(f.id)}`);
+}
+$("chiudi-frana").addEventListener("click", () => $("scheda-frana").close());
+$("scheda-frana").addEventListener("close", () => { if (location.hash.startsWith("#frana-")) history.replaceState(null, "", location.pathname); });
+$("scheda-frana").addEventListener("click", (e) => { if (e.target === $("scheda-frana")) $("scheda-frana").close(); });
+$("frana-regione").addEventListener("click", () => { $("scheda-frana").close(); if (franaAperta) apriScheda(franaAperta.regione); });
 function mappaTecnica() {
   const stile = (r) => (stato.mappaT === "frane" ? stileFrane : stileAff)(r, stato.regioni.has(r));
   if (!mappe.t) {
@@ -188,7 +250,7 @@ function graficoID(svg, soglia, rif, punti) {
 function apriScheda(r) {
   stato.regione = r;
   $("elenco-regioni").value = r;
-  if (mappe.g) mappe.g.strato.setStyle((f) => stileAff(f.properties.regione, f.properties.regione === r));
+  if (mappe.g) mappe.g.strato.setStyle((f) => stileContorno(f.properties.regione, f.properties.regione === r));
   $("scheda-titolo").textContent = r;
   $("scheda-attesa").hidden = false;
   $("scheda-dati").hidden = true;
@@ -245,7 +307,11 @@ document.querySelectorAll("#perc-g [data-p]").forEach((b) => b.addEventListener(
   stato.p = Number(b.dataset.p); premi(b.parentNode, b); apriScheda(stato.regione);
 }));
 document.querySelectorAll("[data-tab]").forEach((b) => b.addEventListener("click", () => {
+  // Gli strumenti stanno in modalità tecnica: ci si va, sulla regione della scheda.
   $("scheda").close();
+  history.replaceState(null, "", "#tecnico");
+  stato.regioni = new Set(stato.regione ? [stato.regione] : []);
+  vista("tecnica");
   apri($(b.dataset.tab)); $("schede").scrollIntoView({ behavior: "smooth", block: "start" });
 }));
 
@@ -411,9 +477,8 @@ function vista(v) {
   $("guida").hidden = v !== "guida"; $("tecnica").hidden = v !== "tecnica";
   $("v-guida").setAttribute("aria-pressed", String(v === "guida"));
   $("v-tecnica").setAttribute("aria-pressed", String(v === "tecnica"));
-  // Relazione ed esporta servono a uffici tecnici: solo in modalità tecnica.
-  document.querySelectorAll(".solo-tecnica").forEach((t) => { t.hidden = v !== "tecnica"; });
-  if (v !== "tecnica" && document.querySelector('.solo-tecnica[aria-selected="true"]')) apri($("tab-ver"));
+  // Falsi allarmi, relazione ed esporta servono ai tecnici: solo in modalità tecnica.
+  $("schede").hidden = v !== "tecnica";
   if (v === "tecnica") {
     if (stato.regione && !stato.regioni.size) stato.regioni = new Set([stato.regione]);
     tecnica();
@@ -427,7 +492,7 @@ $("v-tecnica").addEventListener("click", () => { history.replaceState(null, "", 
 $("vai-tecnica").addEventListener("click", () => { $("scheda").close(); history.replaceState(null, "", "#tecnico"); vista("tecnica"); scrollTo(0, 0); });
 
 async function avvio() {
-  [CONFIG, CONFINI] = await Promise.all([chiedi("api/config"), chiedi("data/regioni.geojson")]);
+  [CONFIG, CONFINI, FRANE] = await Promise.all([chiedi("api/config"), chiedi("data/regioni.geojson"), chiedi("data/frane.json")]);
   if (CONFIG.ente) { $("ente").textContent = CONFIG.ente; document.title = `${CONFIG.ente} · banco di taratura`; }
   $("bollettino").href = CONFIG.bollettino;
   $("relazione-spenta").hidden = CONFIG.relazione;
@@ -436,6 +501,9 @@ async function avvio() {
   for (const r of Object.keys(CONFIG.affidabilita).sort((a, b) => a.localeCompare(b, "it"))) $("elenco-regioni").add(new Option(r, r));
   filtri();
   vista(location.hash === "#tecnico" ? "tecnica" : "guida");
-  if (stato.vista === "guida" && CONFIG.regione && CONFIG.affidabilita[CONFIG.regione]) apriScheda(CONFIG.regione);
+  // #frana-<id> apre la scheda di una frana: un link si può mandare a un collega.
+  const frana = location.hash.startsWith("#frana-") && FRANE.frane.find((f) => f.id === decodeURIComponent(location.hash.slice(7)));
+  if (frana && stato.vista === "guida") apriFrana(frana);
+  else if (stato.vista === "guida" && CONFIG.regione && CONFIG.affidabilita[CONFIG.regione]) apriScheda(CONFIG.regione);
 }
 avvio().catch((e) => mostraErrore("errore", `La pagina non riesce a leggere la configurazione: ${e.message}`));

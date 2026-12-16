@@ -44,33 +44,31 @@ proxy del vostro sito.
 La pagina ha due livelli, con lo stesso calcolo sotto.
 
 **La mappa** (si apre così), per chi non è del mestiere: l'Italia su
-OpenStreetMap, con i confini delle regioni (ISTAT) colorati secondo quanto la
-soglia nazionale va bene in ognuna: troppo alta, va bene, più prudente del
-necessario, poche frane per dirlo. Un clic su una regione (o la scelta
-dall'elenco, per chi usa la tastiera) apre la sua **scheda**:
+OpenStreetMap con le **frane avvenute davvero** tra il 2018 e il 2025
+(IdroGEO, datate al giorno: scivolamenti, colate, frane complesse, aree di
+frane superficiali). Il colore di ogni punto dice com'era la pioggia stimata
+dal radar della Protezione Civile nei due giorni prima, rispetto alla soglia
+nazionale: sopra, sotto, nessuna pioggia vista, non misurata. Un clic su un
+punto apre la **scheda della frana**: dove, quando, che tipo, quanti mm in
+quante ore, quanti ne chiedeva la soglia, e l'avvertenza che il radar
+sottostima la pioggia. `#frana-<id>` nell'indirizzo apre una frana.
 
-- quante frane ha nel catalogo e quanta pioggia chiede la soglia nazionale;
-- se la soglia nazionale va bene lì: un verdetto in una frase e cento
-  puntini, le frane che non avrebbe riconosciuto contro le 5 su 100 attese
-  (sotto le 100 frane: «non si può dire», con l'intervallo);
-- se conviene una soglia propria: un consiglio, la pioggia in un giorno delle
-  due soglie, quante frane ciascuna non avrebbe riconosciuto, i millimetri per
-  durata e la prudenza (molto, prudente, meno);
-- e poi: falsi allarmi sul proprio pluviometro, relazione, esporta.
+Un clic su una regione, fuori dai punti, o la scelta dall'elenco apre la
+**scheda della regione**: come va la soglia nazionale sulle frane del catalogo
+e-ITALICA (verdetto, cento puntini), se conviene una soglia regionale,
+millimetri per durata, prudenza.
 
 **Modalità tecnica** (`#tecnico` nell'indirizzo), per geologi e tecnici:
 mappa per affidabilità della T5 nazionale o per numero di frane, più regioni,
 stagioni e tipi di frana, le frane dell'ente, α e β, T1/T5/T10, il grafico
 intensità–durata log-log.
 
-Sotto, per la soglia mostrata, **i falsi allarmi sul vostro pluviometro**: si
-carica il file della pioggia oraria (CSV ora, mm; un'ora mancante resta vuota,
-mai 0) e le date delle frane: eventi di pioggia, superamenti, frane colte e
-mancate, superamenti per frana colta. Il file si legge nel browser e va solo
-al banco.
-
 Solo in modalità tecnica, perché servono a uffici tecnici:
 
+- **Falsi allarmi sul vostro pluviometro**: si carica il file della pioggia
+  oraria (CSV ora, mm; un'ora mancante resta vuota, mai 0) e le date delle
+  frane: eventi di pioggia, superamenti, frane colte e mancate, superamenti
+  per frana colta. Il file si legge nel browser e va solo al banco;
 - **Relazione per gli atti**: la bozza da allegare a un piano di protezione
   civile o a una delibera, scritta da Claude (facoltativa, vedi sotto);
 - **Esporta**: la soglia in YAML, per Limen o un altro programma.
