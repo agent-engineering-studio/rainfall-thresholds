@@ -24,13 +24,13 @@ With [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv run --group examples jupyter lab notebooks/
-make notebooks     # run them all again and save the results
+cd notebooks && uv run --group examples jupyter nbconvert --to notebook --execute --inplace *.ipynb
 ```
 
 With Docker alone, from the root of the repository:
 
 ```bash
-docker compose up notebooks   # then open http://localhost:8881
+make up      # then open http://localhost:8881 (the bench too, on 3001)
 make down
 ```
 

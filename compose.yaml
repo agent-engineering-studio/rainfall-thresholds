@@ -1,12 +1,10 @@
-# rainfall-thresholds with nothing to install but Docker. Use the Makefile:
-# `make help`.
+# rainfall-thresholds with nothing to install but Docker. Three commands:
 #
-#   docker compose up                       the calibration bench and the notebooks
-#   docker compose up taratura              the calibration bench alone, on http://localhost:3001
-#   docker compose up notebooks             the notebooks alone, on http://localhost:8881
-#   docker compose run --rm bench           the benchmark of known cases
-#   docker compose run --rm python          Python, with rainfall_thresholds to import
-#   docker compose --profile tools down     stop and remove the containers
+#   make build    build every image; the tests run inside the build (`checks`,
+#                 `checks-app`), so a failing test stops it
+#   make up       the calibration bench on http://localhost:3001 and the
+#                 notebooks on http://localhost:8881, in the background
+#   make down     stop and remove the containers
 #
 #   RAINFALL_THRESHOLDS_NAME        the prefix of every container, image and network
 #                                   (default rainfall-thresholds)
@@ -21,13 +19,9 @@
 # The sister libraries do the same with their own name, and no two of them
 # share a port, so all of them run on one machine. For a second copy of this
 # one, change the prefix and the ports:
-#   RAINFALL_THRESHOLDS_NAME=rt-dev TARATURA_PORT=3101 ... docker compose up
+#   make up NAME=rt-dev TARATURA_PORT=3101 RAINFALL_THRESHOLDS_PORT=8891
 # Everything listens on 127.0.0.1 only: it is for this machine.
 name: ${RAINFALL_THRESHOLDS_NAME:-rainfall-thresholds}
-
-x-library: &library
-  build: .
-  image: ${RAINFALL_THRESHOLDS_NAME:-rainfall-thresholds}:local
 
 services:
   # The calibration bench for a public body (app/): the API and its page.
@@ -35,6 +29,7 @@ services:
     build:
       context: .
       dockerfile: app/Dockerfile
+      target: ui
     image: ${RAINFALL_THRESHOLDS_NAME:-rainfall-thresholds}-ui:local
     container_name: ${RAINFALL_THRESHOLDS_NAME:-rainfall-thresholds}-ui
     ports:
@@ -49,23 +44,30 @@ services:
 
   # Jupyter with the example notebooks (the folder notebooks/ is shared).
   notebooks:
-    <<: *library
+    build:
+      context: .
+      target: notebooks
+    image: ${RAINFALL_THRESHOLDS_NAME:-rainfall-thresholds}-notebooks:local
     container_name: ${RAINFALL_THRESHOLDS_NAME:-rainfall-thresholds}-notebooks
     ports:
       - "127.0.0.1:${RAINFALL_THRESHOLDS_PORT:-8881}:8888"
     volumes:
       - ./notebooks:/app/notebooks
 
-  bench:
-    <<: *library
-    profiles: [tools]
-    working_dir: /app
-    command: ["python", "-m", "benchmarks.run", "--check"]
+  # The tests, run while these two images are built: they are built by
+  # `make build` and never started. The library: ruff, mypy --strict, pytest
+  # with 100 % coverage, the benchmarks. The app: its pytest and mypy.
+  checks:
+    profiles: [checks]
+    build:
+      context: .
+      target: checks
+    image: ${RAINFALL_THRESHOLDS_NAME:-rainfall-thresholds}-checks:local
 
-  python:
-    <<: *library
-    profiles: [tools]
-    working_dir: /app
-    command: ["python"]
-    stdin_open: true
-    tty: true
+  checks-app:
+    profiles: [checks]
+    build:
+      context: .
+      dockerfile: app/Dockerfile
+      target: checks
+    image: ${RAINFALL_THRESHOLDS_NAME:-rainfall-thresholds}-checks-app:local
