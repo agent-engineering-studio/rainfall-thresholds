@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The calibration bench (`app/`, 0.3.0) is redesigned in two levels. The
+  **guided path**, for people outside the field, asks three questions: where
+  you are (a tile map of Italy), whether the national threshold holds there
+  (a verdict in one sentence and a hundred dots: the region's landslides the
+  national line would have missed, against the 5 in 100 expected), and
+  whether you need your own (the rain in a day of both lines, how many
+  landslides each would have missed, millimetres by duration, how cautious).
+  The **technical mode** (`#tecnico`) keeps every control: several regions,
+  seasons, landslide types, the body's own landslides, alpha and beta,
+  T1/T5/T10, the log-log chart. The gauge file is uploaded instead of pasted.
+  `/api/config` adds `affidabilita` (the calibration of every region) and
+  `/api/taratura` adds `sotto_riferimento`. The page loads only the fonts of
+  Bootstrap Italia, with its own light and dark colours.
+
 ### Added
 
 - The calibration bench (`app/`, 0.2.0) writes a draft technical report
