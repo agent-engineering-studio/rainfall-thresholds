@@ -20,7 +20,8 @@
       <ol>
         <li><a href="#a-cosa-serve">A cosa serve, e cosa non è</a></li>
         <li><a href="#soglia">Che cos'è una soglia di pioggia</a></li>
-        <li><a href="#dati">Le frane del passato</a></li>
+        <li><a href="#dati">Le frane del catalogo</a></li>
+        <li><a href="#frane-mappa">Le frane sulla mappa</a></li>
         <li><a href="#caine">La forma della soglia</a></li>
         <li><a href="#taratura">Come si tara</a></li>
         <li><a href="#prudenza">La prudenza: T1, T5, T10</a></li>
@@ -45,7 +46,7 @@
         <div class="breve"><p class="etichetta">In breve</p>
           <p>Il banco risponde a una domanda: <b>la soglia di pioggia nazionale va bene per il nostro territorio, o ci conviene averne una nostra?</b> Lo fa guardando le frane già avvenute e la pioggia che le ha precedute. Non guarda la pioggia di oggi e non prevede niente.</p></div>
         <p>Una soglia di pioggia è uno strumento di <b>preparazione</b>: serve a scrivere un piano di protezione civile, a scegliere un valore di riferimento, a capire quanto è affidabile quel valore nella propria zona. Il banco aiuta a fare questa scelta <b>prima</b>, con calma, e a verificarla <b>dopo</b>, sui dati del proprio pluviometro.</p>
-        <p>Il banco non è un sistema di allerta. Non legge pioggia dal vivo, non dice se oggi c'è pericolo, non colora la mappa in base al rischio. I colori della mappa dicono una cosa sola: <b>quanto la soglia nazionale funziona sulle frane del passato di ogni regione</b>. Per il pericolo di oggi esistono il bollettino di criticità della Protezione Civile, la protezione civile regionale e il 112.</p>
+        <p>Il banco non è un sistema di allerta. Non legge pioggia dal vivo, non usa previsioni, non dice se oggi c'è pericolo. La mappa mostra frane <b>già avvenute</b>, tra il 2018 e il 2025, e per ognuna la pioggia dei due giorni prima: il colore di un punto dice se quella pioggia era sopra o sotto la soglia nazionale, non che lì ci sia un pericolo. Per il pericolo di oggi esistono il bollettino di criticità della Protezione Civile, la protezione civile regionale e il 112.</p>
         <p>Il banco usa la libreria <a href="https://agentengineering.it/rainfall-thresholds/" target="_blank" rel="noopener">rainfall-thresholds</a>, codice aperto: chi vuole può rifare ogni conto di questa pagina.</p>
       </section>
 
@@ -60,7 +61,7 @@
       </section>
 
       <section id="dati">
-        <h2>3. Le frane del passato</h2>
+        <h2>3. Le frane del catalogo</h2>
         <div class="breve"><p class="etichetta">In breve</p>
           <p>Il banco usa <b><span data-n="totale">5.974</span> frane avvenute in Italia dal 1996 al 2021</b>, raccolte dal CNR nel catalogo e-ITALICA. Per ognuna si conosce la pioggia che l'ha preceduta, misurata dal pluviometro più vicino.</p></div>
         <p>Il catalogo è e-ITALICA v4 (<i>enhanced ITAlian rainfall-induced LandslIdes CAtalogue</i>; Brunetti et al. 2024), costruito dall'Istituto di Ricerca per la Protezione Idrogeologica del CNR. Raccoglie frane innescate dalla pioggia, ciascuna con la data, il luogo, il tipo e la pioggia dell'evento che l'ha innescata: la durata in ore e il totale in millimetri, misurati al pluviometro scelto come rappresentativo.</p>
@@ -71,6 +72,24 @@
           <thead><tr><th scope="col">Regione</th><th scope="col">Area</th><th scope="col" class="num">Frane</th></tr></thead>
           <tbody><tr><td colspan="3" class="nota">Caricamento…</td></tr></tbody>
         </table></div>
+      </section>
+
+      <section id="frane-mappa">
+        <h2>3 bis. Le frane sulla mappa</h2>
+        <div class="breve"><p class="etichetta">In breve</p>
+          <p>I punti della mappa sono <b><span data-n="punti">1.170</span> frane avvenute tra il 2018 e il 2025</b>, registrate da ISPRA in IdroGEO con il giorno e il luogo. Per ognuna si guarda la pioggia stimata dal radar della Protezione Civile nei due giorni prima, e la si confronta con la soglia nazionale. Il catalogo e-ITALICA, che serve a tarare le soglie, non ha le coordinate delle frane: per questo i punti vengono da un'altra fonte.</p></div>
+        <p><b>Le frane.</b> Sono le frane di IdroGEO (ISPRA, Inventario dei Fenomeni Franosi in Italia e archivio degli eventi franosi) datate al giorno, dal 2018 al 2025, lette con la libreria ispra-idrogeo. Restano solo i tipi di movimento a cui si riferisce una soglia di pioggia per frane superficiali: <b>scivolamenti, colamenti lenti e rapidi, frane complesse, aree di frane superficiali diffuse</b>. Crolli, sprofondamenti, espansioni, deformazioni profonde e frane non classificate sono esclusi. Il comune viene dal codice ISTAT della frana.</p>
+        <p><b>La pioggia.</b> È la pioggia del radar IT-DPC-SRI della Protezione Civile nel punto della frana, nelle 48 ore prima della fine del giorno della frana (la data non ha l'ora). Il conto l'ha fatto Limen (la misura «soglia sul radar 2018-2025»): dagli eventi di pioggia di quelle ore (sezione 10: 6 ore asciutte li separano, almeno 2 mm), quello che più supera la soglia nazionale T5 della sua area.</p>
+        <p><b>I colori.</b></p>
+        <ul>
+          <li><span class="campione ok"></span><b>Sopra la soglia</b>: la pioggia del radar ha raggiunto la soglia. La soglia l'avrebbe riconosciuta.</li>
+          <li><span class="campione alta"></span><b>Sotto la soglia, secondo il radar</b>: la pioggia del radar era meno di quanta la soglia ne chiede.</li>
+          <li><span class="campione neutra"></span><b>Nessuna pioggia vista</b>: nelle 48 ore il radar non ha visto nessun evento di almeno 2 mm. La frana può venire da pioggia più vecchia, da neve che si scioglie, da altre cause, o da pioggia che il radar non ha visto.</li>
+          <li><b>Non misurata</b>: il radar non copriva quelle ore. Non vuol dire che non sia piovuto.</li>
+        </ul>
+        <p><b>Perché tanti punti arancio.</b> Il radar non è un pluviometro: stima la pioggia dall'alto e la sottostima. Sulle frane del catalogo che hanno sia il pluviometro sia il radar, il radar legge in media 0,68 volte la pioggia del pluviometro (mediana su 970 frane); fuori dalla Liguria 0,51. Per questo molte frane «sotto la soglia secondo il radar» erano probabilmente sopra, a terra. Si potrebbe tarare una soglia direttamente sulla pioggia del radar, ma viene molto più bassa (α tra 0,42 e 0,57, contro 7,19 della soglia nazionale) e cambia molto da un'area all'altra (α tra 0,35 e 1,96): per questo la mappa confronta con la soglia nazionale, con questa avvertenza.</p>
+        <p><b>Perché quasi tutto al Nord.</b> IdroGEO data al giorno molte frane in alcune regioni del Nord e poche altrove: la mappa mostra dove le frane sono state datate, non dove ce ne sono di più.</p>
+        <p class="nota">Le frane della mappa non sono quelle su cui sono tarate le soglie: le soglie vengono dal catalogo e-ITALICA (sezione 3), con la pioggia dei pluviometri. Le schede delle regioni usano il catalogo.</p>
       </section>
 
       <section id="caine">
@@ -167,7 +186,7 @@
       <section id="falsi-allarmi">
         <h2>10. I falsi allarmi</h2>
         <div class="breve"><p class="etichetta">In breve</p>
-          <p>Una soglia utile deve cogliere le frane <b>e</b> non essere superata troppo spesso quando non succede niente. La seconda cosa il catalogo non la sa: serve la pioggia di tutti i giorni. Per questo il banco chiede la serie oraria di un vostro pluviometro e le date delle frane note.</p></div>
+          <p>Una soglia utile deve cogliere le frane <b>e</b> non essere superata troppo spesso quando non succede niente. La seconda cosa il catalogo non la sa: serve la pioggia di tutti i giorni. Per questo, in modalità tecnica, il banco chiede la serie oraria di un vostro pluviometro e le date delle frane note. È una verifica per tecnici: per capire la mappa non serve.</p></div>
         <p>Con la serie oraria del pluviometro (un CSV con due colonne, ora e millimetri) il banco fa quattro cose.</p>
         <ol class="passi-testo">
           <li><b>Ricostruisce gli eventi di pioggia.</b> Un evento è una sequenza di ore piovose; finisce quando seguono almeno <b>6 ore senza pioggia</b>. Gli eventi sotto i <b>2 mm</b> in tutto non contano. Per ogni evento si ha durata, totale e intensità media.</li>
@@ -199,7 +218,7 @@
       <section id="strumenti">
         <h2>12. Relazione ed esporta</h2>
         <div class="breve"><p class="etichetta">In breve</p>
-          <p>Due strumenti per uffici tecnici, nella modalità tecnica: una bozza di testo per gli atti, e la soglia in un file per altri programmi.</p></div>
+          <p>Due strumenti per uffici tecnici, nella modalità tecnica: una bozza di testo per gli atti, e la soglia in un file per altri programmi. Chi guarda la mappa non ne ha bisogno.</p></div>
         <p><b>Relazione per gli atti.</b> Una bozza della relazione tecnica che un ente allega a un documento ufficiale, per esempio il piano comunale di protezione civile, per motivare la soglia scelta. La scrive Claude (Anthropic), solo se il banco è configurato con una chiave. Claude riceve soltanto i numeri riassunti della taratura e, se misurato, del costo in falsi allarmi: mai la serie del pluviometro né le date delle frane. Ogni numero della bozza viene confrontato con i calcoli, unità compresa: un numero inventato, arrotondato male o in mm/h al posto di mm fa riscrivere la bozza una volta, e se l'errore resta la bozza non si mostra. La regola sull'allerta e la nota «da rileggere e firmare» le aggiunge il programma, non il modello. Resta una bozza: va letta e firmata da un tecnico.</p>
         <p><b>Esporta.</b> La soglia mostrata, cioè α e β con il percentile e il numero di frane, in un file YAML: il formato che usa Limen per le sue soglie, leggibile da qualunque programma.</p>
       </section>
@@ -233,6 +252,7 @@
           <li>Peruccacci S. et al. (2023). ITALICA: an ITAlian rainfall-induced LandslIdes CAtalogue. <i>Earth System Science Data</i> 15, 2863-2877.</li>
           <li>Brunetti M.T. et al. (2024). e-ITALICA (enhanced ITAlian rainfall-induced LandslIdes CAtalogue), v4. Zenodo, <a href="https://doi.org/10.5281/zenodo.14204473" target="_blank" rel="noopener">doi:10.5281/zenodo.14204473</a>. Licenza CC BY 4.0.</li>
           <li>Confini regionali: ISTAT, <i>Confini delle unità amministrative a fini statistici al 1° gennaio 2025</i>, versione generalizzata, licenza CC BY 4.0; semplificati a 800 m.</li>
+          <li>Frane della mappa: ISPRA – Regioni e Province Autonome, Inventario dei Fenomeni Franosi in Italia (IFFI) ed eventi franosi, <a href="https://idrogeo.isprambiente.it" target="_blank" rel="noopener">idrogeo.isprambiente.it</a>, licenza CC BY-SA 4.0. Pioggia: radar IT-DPC-SRI © Dipartimento della Protezione Civile, CC BY-SA 4.0, misurata da Limen. Il file <code>data/frane.json</code> è quindi CC BY-SA 4.0.</li>
           <li>Mappa di base: © contributori di <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</li>
           <li>Calcoli: <a href="https://agentengineering.it/rainfall-thresholds/" target="_blank" rel="noopener">rainfall-thresholds</a> <span id="versione"></span>, codice aperto (Apache-2.0).</li>
         </ul>

@@ -31,6 +31,8 @@
   --bad-ink: #a01a2a;
   --font: "Titillium Web", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  /* Sulla mappa: le tessere OSM sono chiare in entrambi i temi, il contorno resta scuro. */
+  --contorno: #23374d;
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
@@ -178,7 +180,7 @@ pre.relazione { white-space: pre-wrap; font-family: var(--font); font-size: .95r
 /* la mappa OpenStreetMap: se le tessere non arrivano, restano i confini su sfondo neutro */
 .visivo-nascosto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .mappa-box { position: relative; }
-.mappa-osm { height: min(72vh, 640px); min-height: 380px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); z-index: 0; }
+.mappa-osm { height: clamp(420px, 80vh, 760px); border: 1px solid var(--line); border-radius: 6px; background: var(--surface); z-index: 0; }
 .mappa-osm.piccola { height: 420px; min-height: 0; }
 .mappa-box .legenda { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
 .leaflet-container { font-family: var(--font); }
@@ -186,8 +188,8 @@ pre.relazione { white-space: pre-wrap; font-family: var(--font); font-size: .95r
 select { font: inherit; color: var(--fg); background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 4px 8px; margin-left: 6px; }
 
 /* la scheda di una regione */
-dialog#scheda { width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); box-shadow: 0 12px 40px rgba(10, 25, 40, .35); }
-dialog#scheda::backdrop { background: rgba(10, 25, 40, .45); }
+dialog.scheda { width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--fg); box-shadow: 0 12px 40px rgba(10, 25, 40, .35); }
+dialog.scheda::backdrop { background: rgba(10, 25, 40, .45); }
 .scheda-testa { position: sticky; top: 0; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--primary); color: var(--primary-ink); padding: 12px 18px; }
 .scheda-testa h2 { margin: 0; font-size: 1.35rem; }
 .chiudi { font: inherit; font-size: 1.2rem; line-height: 1; background: none; border: 1px solid currentColor; color: inherit; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
@@ -230,3 +232,11 @@ dialog#scheda::backdrop { background: rgba(10, 25, 40, .45); }
 .per-chi { background: var(--bg); border-radius: 4px; padding: 8px 12px; }
 @media (max-width: 900px) { .articolo { grid-template-columns: minmax(0, 1fr); } .indice { position: static; } }
 @media (max-width: 560px) { .glossario { grid-template-columns: minmax(0, 1fr); } .glossario dd { margin-bottom: 6px; } }
+
+/* la scheda di una frana: la pioggia del radar contro la soglia */
+.barre { display: grid; gap: 8px; margin-top: 12px; }
+.barra { display: grid; grid-template-columns: 170px minmax(0, 1fr) 90px; gap: 10px; align-items: center; font-size: .92rem; }
+.barra .traccia { height: 16px; background: var(--bg); border-radius: 3px; overflow: hidden; }
+.barra .riempi { height: 100%; border-radius: 3px; }
+.barra .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+@media (max-width: 560px) { .barra { grid-template-columns: minmax(0, 1fr) 70px; } .barra .traccia { grid-column: 1 / -1; grid-row: 2; } }

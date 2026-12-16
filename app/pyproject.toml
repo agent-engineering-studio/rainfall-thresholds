@@ -1,6 +1,6 @@
 [project]
 name = "rainfall-thresholds-taratura"
-version = "0.5.0"
+version = "0.6.0"
 description = "Il banco di taratura di rainfall-thresholds: una soglia per le frane, tarata e misurata dall'ente"
 requires-python = ">=3.12"
 license = "Apache-2.0"

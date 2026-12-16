@@ -19,6 +19,10 @@ async function avvio() {
   const r = await fetch("api/config");
   if (!r.ok) throw new Error(`errore ${r.status}`);
   const c = await r.json();
+  try {
+    const frane = await (await fetch("data/frane.json")).json();
+    document.querySelectorAll('[data-n="punti"]').forEach((e) => { e.textContent = intero(frane.frane.length); });
+  } catch { /* il numero nel testo resta quello scritto */ }
   if (c.ente) { $("ente").textContent = c.ente; document.title = `Come funziona · ${c.ente}`; }
   $("bollettino").href = c.bollettino;
   $("versione").textContent = c.versione;

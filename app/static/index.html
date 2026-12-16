@@ -31,8 +31,9 @@
     <!-- Vista principale: la mappa d'Italia; un clic su una regione apre la sua scheda. -->
     <div id="guida">
       <div class="intro">
-        <h1>La soglia di pioggia nazionale va bene per la vostra regione?</h1>
-        <p class="grande">Toccate la vostra regione sulla mappa: vedrete quanta pioggia è servita, in passato, per far franare il territorio, e se vi conviene una soglia vostra.</p>
+        <h1>Le frane del passato, e la pioggia che le ha precedute</h1>
+        <p class="grande">Ogni punto è una frana avvenuta davvero, tra il 2018 e il 2025. Toccatelo: vedrete dove e quando è successa, quanta pioggia era caduta nei due giorni prima e se la soglia di pioggia nazionale l'avrebbe riconosciuta. Toccando una regione, fuori dai punti, vedrete come va la soglia su tutte le sue frane.</p>
+        <p class="nota">Il banco non usa previsioni né la pioggia di oggi: racconta solo il passato.</p>
         <details class="def">
           <summary>Che cos'è una soglia di pioggia</summary>
           <p>È la quantità di pioggia, caduta in un certo numero di ore, con cui in passato sono cominciate le frane. Si ricava dalle frane già avvenute: in Italia ce ne sono <span id="n-catalogo">5.974</span> con la pioggia misurata, dal 1996 al 2021. Una soglia buona lascia passare poche frane: 5 su 100 sono attese. <a href="metodo.html">Tutto il metodo, passo per passo</a>.</p>
@@ -42,8 +43,9 @@
         <h2 id="t-mappa-g" class="visivo-nascosto">Mappa delle regioni</h2>
         <div id="mappa-g" class="mappa-osm" aria-describedby="legenda-g"></div>
         <div class="legenda" id="legenda-g"></div>
+        <p class="nota" id="frane-nota"></p>
       </section>
-      <p class="spazio"><label for="elenco-regioni">Oppure scegliete dall'elenco:</label>
+      <p class="spazio"><label for="elenco-regioni">Oppure scegliete una regione dall'elenco:</label>
         <select id="elenco-regioni"><option value="">— la vostra regione —</option></select></p>
     </div>
 
@@ -106,13 +108,14 @@
     </div>
 
     <!-- Dopo la taratura: valgono per la soglia mostrata. -->
-    <section class="schede" aria-label="Dopo la taratura" id="schede">
+    <section class="schede" aria-label="Strumenti per i tecnici" id="schede" hidden>
       <div role="tablist">
         <button role="tab" id="tab-ver" aria-controls="p-ver" aria-selected="true">Falsi allarmi sul vostro pluviometro</button>
-        <button role="tab" id="tab-rel" aria-controls="p-rel" aria-selected="false" class="solo-tecnica" hidden>Relazione per gli atti</button>
-        <button role="tab" id="tab-esp" aria-controls="p-esp" aria-selected="false" class="solo-tecnica" hidden>Esporta</button>
+        <button role="tab" id="tab-rel" aria-controls="p-rel" aria-selected="false">Relazione per gli atti</button>
+        <button role="tab" id="tab-esp" aria-controls="p-esp" aria-selected="false">Esporta</button>
       </div>
       <div role="tabpanel" id="p-ver" aria-labelledby="tab-ver">
+        <p class="per-chi"><b>Per i tecnici.</b> Le frane del passato dicono quante frane una soglia coglie, non quante volte scatterebbe a vuoto. Per saperlo serve la pioggia di tutti i giorni: qui si carica quella di un vostro pluviometro.</p>
         <p class="nota" id="per-quale">Prima scegliete una regione sulla mappa.</p>
         <p>Una soglia utile coglie le frane <b>e</b> non si supera troppo spesso quando non succede niente. La seconda cosa le frane del passato non la dicono: serve la pioggia di tutti i giorni. Caricate la pioggia oraria di un vostro pluviometro e le date delle frane note: il banco conta quante volte la soglia sarebbe stata superata, e quante frane avrebbe colto.</p>
         <div class="due">
@@ -159,7 +162,7 @@
   </main>
 
   <!-- La scheda di una regione: tutti i suoi dati, sopra la mappa. -->
-  <dialog id="scheda" aria-labelledby="scheda-titolo">
+  <dialog id="scheda" class="scheda" aria-labelledby="scheda-titolo">
     <div class="scheda-testa">
       <h2 id="scheda-titolo"></h2>
       <button type="button" class="chiudi" id="chiudi" aria-label="Chiudi la scheda">✕</button>
@@ -185,11 +188,29 @@
         </div>
         <h3>E poi?</h3>
         <div class="prossimi">
-          <div class="prossimo"><b>Quante volte si supererebbe a vuoto?</b><span class="nota">Si misura sulla pioggia di un vostro pluviometro.</span><button class="azione piena" type="button" data-tab="tab-ver">Misuratelo</button></div>
+          <div class="prossimo"><b>Quante volte si supererebbe a vuoto?</b><span class="nota">Si misura sulla pioggia di un vostro pluviometro, in modalità tecnica.</span><button class="azione piena" type="button" data-tab="tab-ver">Misuratelo</button></div>
           <div class="prossimo"><b>Da dove vengono questi numeri?</b><span class="nota">Il metodo passo per passo, i dati, i limiti e le fonti.</span><a class="azione" href="metodo.html#regioni">Come funziona</a></div>
           <div class="prossimo"><b>Più controllo</b><span class="nota">Più regioni, stagioni, tipi di frana, le vostre frane; relazione per gli atti ed esporta.</span><button class="azione" type="button" id="vai-tecnica">Modalità tecnica</button></div>
         </div>
       </div>
+    </div>
+  </dialog>
+  <!-- La scheda di una frana. -->
+  <dialog id="scheda-frana" class="scheda" aria-labelledby="frana-titolo">
+    <div class="scheda-testa">
+      <h2 id="frana-titolo"></h2>
+      <button type="button" class="chiudi" id="chiudi-frana" aria-label="Chiudi la scheda">✕</button>
+    </div>
+    <div class="scheda-corpo">
+      <p class="grande" id="frana-dove"></p>
+      <div id="frana-esito"></div>
+      <div id="frana-barre"></div>
+      <p class="per-chi spazio"><b>Il radar non è un pluviometro.</b> Stima la pioggia dall'alto e tende a sottostimarla: dove c'è anche un pluviometro, il radar legge in media circa due terzi della pioggia (0,68 volte, mediana su 970 frane). Una pioggia «sotto la soglia secondo il radar» può essere stata sopra, a terra.</p>
+      <div class="prossimi spazio">
+        <div class="prossimo"><b>E nella sua regione?</b><span class="nota">Come va la soglia nazionale su tutte le frane della regione, e se ne conviene una regionale.</span><button class="azione piena" type="button" id="frana-regione">Vedi la regione</button></div>
+        <div class="prossimo"><b>Da dove vengono questi dati?</b><span class="nota">IdroGEO, il radar della Protezione Civile, i limiti.</span><a class="azione" href="metodo.html#frane-mappa">Come funziona</a></div>
+      </div>
+      <p class="nota spazio" id="frana-fonte"></p>
     </div>
   </dialog>
   <script src="vendor/leaflet/leaflet.js"></script>

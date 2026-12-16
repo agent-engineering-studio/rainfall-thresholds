@@ -8,6 +8,19 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The calibration bench (`app/`, 0.6.0) opens on **landslides that really
+  happened**: 1,170 IdroGEO landslides dated to the day, 2018-2025 (slides,
+  flows, complex, areas of shallow landslides), each a point coloured by the
+  radar rain of the two days before against the national line: above,
+  below, no rain seen, not measured. A click opens the landslide's card
+  (where, when, which type, mm in how many hours, what the line asked, and
+  that the radar under-reads the rain). Regions are outlines; a click inside
+  one opens its card. False alarms, report and export are all in the
+  technical mode. The method page gains a section on these points. The data,
+  `app/static/data/frane.json` (CC BY-SA 4.0), is made by
+  `tools/frane_mappa.py` from the radar measure of Limen already in
+  `benchmarks/measures/` and IdroGEO through ispra-idrogeo.
+
 - The calibration bench (`app/`, 0.5.0): **Come funziona** is a page of its
   own, `metodo.html`, long and detailed. Fourteen sections, each opening
   with a plain-words summary and then the technical detail: what the bench
