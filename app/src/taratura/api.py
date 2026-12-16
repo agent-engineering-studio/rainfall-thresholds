@@ -170,6 +170,8 @@ def _affidabilita() -> dict[str, dict[str, Any]]:
             "da": round(da, 4),
             "a": round(a, 4),
             "posizione": c.position,
+            # Le durate della loro pioggia, 5° e 95° percentile: fuori, la linea è estrapolata.
+            "durate_h": [round(c.duration_hours[0], 1), round(c.duration_hours[1], 1)],
         }
     return out
 
@@ -183,6 +185,7 @@ async def config(_: Request) -> JSONResponse:
             "regioni": _regioni(),
             "macroregioni": {k: sorted(v) for k, v in MACROREGIONS.items()},
             "affidabilita": _affidabilita(),
+            "nazionali": {k: _soglia(t) for k, t in ITALICA_T5.items()},
             "minimo_frane": MINIMO_FRANE,
             "tipi": TIPI,
             "regola": REGOLA,

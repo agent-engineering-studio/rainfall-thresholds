@@ -63,16 +63,24 @@ mappa per affidabilità della T5 nazionale o per numero di frane, più regioni,
 stagioni e tipi di frana, le frane dell'ente, α e β, T1/T5/T10, il grafico
 intensità–durata log-log.
 
-Sotto, per la soglia mostrata:
+Sotto, per la soglia mostrata, **i falsi allarmi sul vostro pluviometro**: si
+carica il file della pioggia oraria (CSV ora, mm; un'ora mancante resta vuota,
+mai 0) e le date delle frane: eventi di pioggia, superamenti, frane colte e
+mancate, superamenti per frana colta. Il file si legge nel browser e va solo
+al banco.
 
-- **Falsi allarmi sul vostro pluviometro.** Si carica il file della pioggia
-  oraria (CSV ora, mm; un'ora mancante resta vuota, mai 0) e le date delle
-  frane: eventi di pioggia, superamenti, frane colte e mancate, superamenti
-  per frana colta. Il file si legge nel browser e va solo al banco.
-- **Relazione per gli atti.** La bozza scritta da Claude, facoltativa (vedi
-  sotto).
-- **Esporta.** La soglia come blocco YAML.
-- **Come funziona.** Il metodo, a parole.
+Solo in modalità tecnica, perché servono a uffici tecnici:
+
+- **Relazione per gli atti**: la bozza da allegare a un piano di protezione
+  civile o a una delibera, scritta da Claude (facoltativa, vedi sotto);
+- **Esporta**: la soglia in YAML, per Limen o un altro programma.
+
+**Come funziona** (`metodo.html`, link in testata) è una pagina a sé: ogni
+sezione comincia con un riquadro «In breve» e prosegue con il dettaglio
+tecnico (dati, legge di Caine, taratura passo per passo, T1/T5/T10, soglie
+nazionali in tabella, la tabella dell'affidabilità per regione con
+l'intervallo di Wilson, falsi allarmi, limiti, glossario, fonti). I numeri
+delle tabelle vengono dall'API, quindi restano allineati ai calcoli.
 
 La mappa e i numeri guardano solo il passato: niente pioggia di oggi, niente
 pericolo, niente allerte (quelle sono di Limen e della Protezione Civile).
@@ -102,7 +110,7 @@ date delle frane. Su un rifiuto la richiesta passa da sola a un altro modello
 
 | Indirizzo | Che cosa risponde |
 |---|---|
-| `GET /api/config` | ente, regione, regioni, tipi di frana, `affidabilita` (per regione: frane, quante sotto la T5 nazionale, intervallo al 95 %, posizione), la regola, il link al bollettino |
+| `GET /api/config` | ente, regione, regioni, tipi di frana, `affidabilita` (per regione: frane, quante sotto la T5 nazionale, intervallo al 95 %, posizione, durate coperte), `nazionali` (le soglie T5 per area, in mm per durata), la regola, il link al bollettino |
 | `POST /api/taratura` | `{regioni, mesi, tipi, percentile}` oppure `{eventi_ente: [[ore, mm], ...]}` → la soglia, e `sotto_riferimento`: quante delle stesse frane stanno sotto la soglia nazionale |
 | `POST /api/costo` | `{alpha, beta, serie: "ora,mm\n...", frane: ["AAAA-MM-GG", ...]}` → il costo |
 | `GET /api/esporta?alpha=&beta=` | la soglia in YAML |

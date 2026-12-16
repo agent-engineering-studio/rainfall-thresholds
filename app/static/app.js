@@ -411,6 +411,9 @@ function vista(v) {
   $("guida").hidden = v !== "guida"; $("tecnica").hidden = v !== "tecnica";
   $("v-guida").setAttribute("aria-pressed", String(v === "guida"));
   $("v-tecnica").setAttribute("aria-pressed", String(v === "tecnica"));
+  // Relazione ed esporta servono a uffici tecnici: solo in modalità tecnica.
+  document.querySelectorAll(".solo-tecnica").forEach((t) => { t.hidden = v !== "tecnica"; });
+  if (v !== "tecnica" && document.querySelector('.solo-tecnica[aria-selected="true"]')) apri($("tab-ver"));
   if (v === "tecnica") {
     if (stato.regione && !stato.regioni.size) stato.regioni = new Set([stato.regione]);
     tecnica();
@@ -421,13 +424,12 @@ function vista(v) {
 // #tecnico apre la modalità tecnica: un link si può salvare o mandare a un collega.
 $("v-guida").addEventListener("click", () => { history.replaceState(null, "", location.pathname); vista("guida"); });
 $("v-tecnica").addEventListener("click", () => { history.replaceState(null, "", "#tecnico"); vista("tecnica"); });
+$("vai-tecnica").addEventListener("click", () => { $("scheda").close(); history.replaceState(null, "", "#tecnico"); vista("tecnica"); scrollTo(0, 0); });
 
 async function avvio() {
   [CONFIG, CONFINI] = await Promise.all([chiedi("api/config"), chiedi("data/regioni.geojson")]);
   if (CONFIG.ente) { $("ente").textContent = CONFIG.ente; document.title = `${CONFIG.ente} · banco di taratura`; }
   $("bollettino").href = CONFIG.bollettino;
-  $("fonte").textContent = CONFIG.fonte;
-  $("versione").textContent = CONFIG.versione;
   $("relazione-spenta").hidden = CONFIG.relazione;
   const totale = Object.values(CONFIG.affidabilita).reduce((s, a) => s + a.frane, 0);
   $("n-catalogo").textContent = intero(totale);

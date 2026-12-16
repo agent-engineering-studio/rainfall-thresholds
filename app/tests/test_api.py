@@ -150,3 +150,21 @@ def test_the_region_boundaries_match_the_catalogue() -> None:
     assert nomi == {f.regione for f in api.catalogo()}
     assert "ISTAT" in geo["fonte"]
     assert all(f["geometry"]["type"] in {"Polygon", "MultiPolygon"} for f in geo["features"])
+
+
+def test_config_gives_the_national_lines_and_the_durations_covered(client: TestClient) -> None:
+    c = client.get("/api/config").json()
+    assert set(c["nazionali"]) == {"italy", "northern", "central", "southern"}
+    nord = c["nazionali"]["northern"]
+    assert nord["alpha"] == pytest.approx(ITALICA_T5["northern"].alpha, abs=1e-3)
+    assert [p["durata_h"] for p in nord["pioggia"]] == [1, 3, 6, 12, 24, 48, 72]
+    da, a = c["affidabilita"]["Liguria"]["durate_h"]
+    assert 0 < da < a
+
+
+def test_the_method_page_is_served_with_its_sections(client: TestClient) -> None:
+    pagina = client.get("/metodo.html")
+    assert pagina.status_code == 200
+    for sezione in ("taratura", "regioni", "falsi-allarmi", "limiti", "fonti"):
+        assert f'id="{sezione}"' in pagina.text
+    assert client.get("/metodo.js").status_code == 200

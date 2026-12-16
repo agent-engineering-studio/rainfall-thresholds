@@ -193,3 +193,40 @@ dialog#scheda::backdrop { background: rgba(10, 25, 40, .45); }
 .chiudi { font: inherit; font-size: 1.2rem; line-height: 1; background: none; border: 1px solid currentColor; color: inherit; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
 .scheda-corpo { padding: 16px 18px 20px; overflow-y: auto; }
 .scheda-corpo h3 { font-size: 1.1rem; margin: 18px 0 8px; }
+
+/* la pagina «Come funziona»: indice a lato, testo a colonna leggibile */
+.torna, .link-testata { color: var(--primary-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.testata-azioni { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+.articolo { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 32px; align-items: start; padding-block: 20px 40px; }
+.indice { position: sticky; top: 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; font-size: .92rem; }
+.indice ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; }
+.indice a { text-decoration: none; }
+.indice a:hover { text-decoration: underline; }
+.articolo article { max-width: 76ch; min-width: 0; }
+.articolo h1 { font-size: 2rem; margin-top: 0; }
+.articolo section { scroll-margin-top: 16px; padding-top: 18px; margin-top: 18px; border-top: 1px solid var(--line); }
+.articolo h2 { font-size: 1.45rem; margin-bottom: 10px; }
+.articolo p, .articolo li, .articolo dd { line-height: 1.65; }
+.articolo ul, .articolo ol { padding-left: 22px; display: grid; gap: 6px; margin: 0 0 12px; }
+.breve { background: var(--primary-soft); border-left: 4px solid var(--primary); border-radius: 4px; padding: 10px 16px; margin-bottom: 14px; }
+.breve p:last-child { margin-bottom: 0; font-size: 1.05rem; }
+.esempio-box { background: var(--surface); border: 1px dashed var(--line); border-radius: 6px; padding: 10px 16px; margin-block: 12px; }
+.esempio-box p { margin: 0; }
+.formula { font-family: var(--mono); font-size: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 10px 14px; overflow-x: auto; }
+.passi-testo li::marker { font-weight: 700; color: var(--primary); }
+.tabella-box { overflow-x: auto; margin-block: 12px 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); }
+.tabella { border-collapse: collapse; width: 100%; font-size: .92rem; font-variant-numeric: tabular-nums; }
+.tabella caption { text-align: left; font-weight: 600; padding: 10px 12px 6px; }
+.tabella th, .tabella td { padding: 6px 12px; border-top: 1px solid var(--line); text-align: left; white-space: nowrap; }
+.tabella thead th { font-size: .78rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.tabella .num { text-align: right; }
+.tabella tr.totale th, .tabella tr.totale td { font-weight: 700; }
+.campione { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.campione.alta { background: var(--high); } .campione.bassa { background: var(--low); }
+.campione.ok { background: var(--fit); } .campione.neutra { background: var(--few); }
+.glossario { display: grid; grid-template-columns: minmax(140px, 220px) minmax(0, 1fr); gap: 8px 18px; }
+.glossario dt { font-weight: 700; } .glossario dd { margin: 0; }
+.fonti li { overflow-wrap: anywhere; }
+.per-chi { background: var(--bg); border-radius: 4px; padding: 8px 12px; }
+@media (max-width: 900px) { .articolo { grid-template-columns: minmax(0, 1fr); } .indice { position: static; } }
+@media (max-width: 560px) { .glossario { grid-template-columns: minmax(0, 1fr); } .glossario dd { margin-bottom: 6px; } }

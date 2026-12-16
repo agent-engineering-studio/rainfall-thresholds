@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Come funziona · Banco di taratura</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="testata">
+    <div class="wrap">
+      <div><span class="ente" id="ente">Banco di taratura</span><span class="sotto">Come funziona</span></div>
+      <a class="torna" href="./">← Torna alla mappa</a>
+    </div>
+  </header>
+
+  <main class="wrap articolo">
+    <nav class="indice" aria-label="Indice">
+      <p class="etichetta">In questa pagina</p>
+      <ol>
+        <li><a href="#a-cosa-serve">A cosa serve, e cosa non è</a></li>
+        <li><a href="#soglia">Che cos'è una soglia di pioggia</a></li>
+        <li><a href="#dati">Le frane del passato</a></li>
+        <li><a href="#caine">La forma della soglia</a></li>
+        <li><a href="#taratura">Come si tara</a></li>
+        <li><a href="#prudenza">La prudenza: T1, T5, T10</a></li>
+        <li><a href="#nazionale">La soglia nazionale</a></li>
+        <li><a href="#regioni">Quanto vale in ogni regione</a></li>
+        <li><a href="#vostra">Una soglia vostra</a></li>
+        <li><a href="#falsi-allarmi">I falsi allarmi</a></li>
+        <li><a href="#limiti">Limiti e avvertenze</a></li>
+        <li><a href="#strumenti">Relazione ed esporta</a></li>
+        <li><a href="#glossario">Glossario</a></li>
+        <li><a href="#fonti">Fonti e licenze</a></li>
+      </ol>
+    </nav>
+
+    <article>
+      <h1>Come funziona il banco di taratura</h1>
+      <p class="grande">Questa pagina spiega da dove vengono i numeri della mappa e delle schede, come si calcolano, e quanto ci si può fidare. Ogni sezione comincia con un riquadro <b>In breve</b>, in parole semplici; il resto è il dettaglio, per chi vuole controllare o rifare i conti.</p>
+      <p class="regola" role="note"><span aria-hidden="true">⚠</span><span><b>Questo strumento non dà allerte.</b> Guarda le frane del passato. L'allerta ufficiale è il <a id="bollettino" href="https://rischi.protezionecivile.gov.it/it/meteo-idro/allertamento/" target="_blank" rel="noopener">bollettino di criticità della Protezione Civile</a>; in pericolo, chiamate il 112.</span></p>
+
+      <section id="a-cosa-serve">
+        <h2>1. A cosa serve, e cosa non è</h2>
+        <div class="breve"><p class="etichetta">In breve</p>
+          <p>Il banco risponde a una domanda: <b>la soglia di pioggia nazionale va bene per il nostro territorio, o ci conviene averne una nostra?</b> Lo fa guardando le frane già avvenute e la pioggia che le ha precedute. Non guarda la pioggia di oggi e non prevede niente.</p></div>
+        <p>Una soglia di pioggia è uno strumento di <b>preparazione</b>: serve a scrivere un piano di protezione civile, a scegliere un valore di riferimento, a capire quanto è affidabile quel valore nella propria zona. Il banco aiuta a fare questa scelta <b>prima</b>, con calma, e a verificarla <b>dopo</b>, sui dati del proprio pluviometro.</p>
+        <p>Il banco non è un sistema di allerta. Non legge pioggia dal vivo, non dice se oggi c'è pericolo, non colora la mappa in base al rischio. I colori della mappa dicono una cosa sola: <b>quanto la soglia nazionale funziona sulle frane del passato di ogni regione</b>. Per il pericolo di oggi esistono il bollettino di criticità della Protezione Civile, la protezione civile regionale e il 112.</p>
+        <p>Il banco usa la libreria <a href="https://agentengineering.it/rainfall-thresholds/" target="_blank" rel="noopener">rainfall-thresholds</a>, codice aperto: chi vuole può rifare ogni conto di questa pagina.</p>
+      </section>
+
+      <section id="soglia">
+        <h2>2. Che cos'è una soglia di pioggia</h2>
+        <div class="breve"><p class="etichetta">In breve</p>
+          <p>È la quantità di pioggia, caduta in un certo numero di ore, con cui in passato sono cominciate le frane. Conta <b>quanta</b> pioggia e <b>in quanto tempo</b>: 30 mm in un'ora sono un nubifragio, 30 mm in tre giorni una pioggia debole e lunga.</p></div>
+        <p>Le frane superficiali (scivolamenti di terreno, colate di detrito e di fango) cominciano quando l'acqua satura il suolo abbastanza in fretta da fargli perdere coesione. Per questo contano due cose insieme: la <b>durata</b> della pioggia, <i>D</i>, in ore, e la sua <b>intensità media</b>, <i>I</i>, in millimetri all'ora (mm/h). Il totale di pioggia, in millimetri (mm), è il loro prodotto: <i>E</i> = <i>I</i> · <i>D</i>.</p>
+        <div class="esempio-box"><p><b>Un esempio.</b> Una pioggia di 30 mm in 24 ore ha un'intensità media di 30 / 24 = 1,25 mm/h. La stessa pioggia di 30 mm in 3 ore ha un'intensità di 10 mm/h. Per la soglia sono due piogge molto diverse.</p></div>
+        <p>Una soglia dice, per ogni durata, quanta pioggia è servita in passato. Più la pioggia è lunga, più ne serve in tutto, ma meno intensa deve essere: il terreno ha più tempo per riempirsi d'acqua. Per questo nelle schede la soglia è un elenco di millimetri per 1, 3, 6, 12, 24, 48 e 72 ore, e non un numero solo.</p>
+        <p class="nota">Attenzione all'unità: un totale si scrive in mm, un'intensità in mm/h. «La soglia chiede 30 mm in 24 ore» e «la soglia chiede 1,25 mm/h per 24 ore» dicono la stessa cosa; «30 mm/h» sarebbe un'altra soglia, 24 volte più alta.</p>
+      </section>
+
+      <section id="dati">
+        <h2>3. Le frane del passato</h2>
+        <div class="breve"><p class="etichetta">In breve</p>
+          <p>Il banco usa <b><span data-n="totale">5.974</span> frane avvenute in Italia dal 1996 al 2021</b>, raccolte dal CNR nel catalogo e-ITALICA. Per ognuna si conosce la pioggia che l'ha preceduta, misurata dal pluviometro più vicino.</p></div>
+        <p>Il catalogo è e-ITALICA v4 (<i>enhanced ITAlian rainfall-induced LandslIdes CAtalogue</i>; Brunetti et al. 2024), costruito dall'Istituto di Ricerca per la Protezione Idrogeologica del CNR. Raccoglie frane innescate dalla pioggia, ciascuna con la data, il luogo, il tipo e la pioggia dell'evento che l'ha innescata: la durata in ore e il totale in millimetri, misurati al pluviometro scelto come rappresentativo.</p>
+        <p>Il banco ne usa una versione ridotta: le <span data-n="totale">5.974</span> frane con durata e pioggia entrambe positive, e per ognuna regione, anno, mese, tipo di frana, durata e pioggia. I tipi sono cinque: scivolamento, crollo, colata detritica, colata di terra, colata di fango.</p>
+        <p>Le frane non sono distribuite in modo uniforme: alcune regioni ne hanno più di mille, altre poche decine. Dove le frane sono poche, ogni conto è incerto, e il banco lo dice (sezione 8).</p>
+        <div class="tabella-box"><table class="tabella" id="tabella-frane">
+          <caption>Frane del catalogo per regione</caption>
+          <thead><tr><th scope="col">Regione</th><th scope="col">Area</th><th scope="col" class="num">Frane</th></tr></thead>
+          <tbody><tr><td colspan="3" class="nota">Caricamento…</td></tr></tbody>
+        </table></div>
+      </section>
+
+      <section id="caine">
+        <h2>4. La forma della soglia</h2>
+        <div class="breve"><p class="etichetta">In breve</p>
+          <p>La soglia non è una linea qualunque: segue una legge proposta nel 1980 dal geografo Nelson Caine, che lega intensità e durata della pioggia. Su un grafico con le scale logaritmiche diventa una retta.</p></div>
+        <p>La legge di Caine (1980) è una legge di potenza:</p>
+        <p class="formula"><i>I</i> = α · <i>D</i><sup>−β</sup></p>
+        <p>dove <i>I</i> è l'intensità media (mm/h), <i>D</i> la durata (ore), α il valore della soglia a un'ora di pioggia (in mm/h) e β quanto la soglia scende all'allungarsi della pioggia. Con β tra 0 e 1, più dura la pioggia, minore l'intensità richiesta, ma maggiore il totale: il totale richiesto in <i>D</i> ore è</p>
+        <p class="formula"><i>E</i>(<i>D</i>) = <i>I</i> · <i>D</i> = α · <i>D</i><sup>1−β</sup> &nbsp;mm.</p>
+        <p>Prendendo il logaritmo, la legge diventa una retta: log<sub>10</sub> <i>I</i> = log<sub>10</sub> α − β · log<sub>10</sub> <i>D</i>. È per questo che nella modalità tecnica il grafico «intensità–durata» ha entrambe le scale logaritmiche: la soglia è una retta, e ogni frana è un punto.</p>
+        <div class="esempio-box"><p><b>Un esempio con la soglia nazionale del Nord</b> (α = <span data-soglia="northern.alpha">6,4</span>, β = <span data-soglia="northern.beta">0,513</span>): in 24 ore chiede <span data-soglia="northern.24">30,0</span> mm, cioè un'intensità media di circa <span data-soglia="northern.i24">1,25</span> mm/h.</p></div>
+      </section>
+
+      <section id="taratura">
+        <h2>5. Come si tara</h2>
+        <div class="breve"><p class="etichetta">In breve</p>
+          <p>Si traccia la retta che passa meglio in mezzo alle frane scelte, e la si abbassa finché sotto restano solo poche frane: 5 su 100. Quella retta abbassata è la soglia.</p></div>
+        <p>Il metodo è quello <b>frequentista</b> di Brunetti et al. (2010) e Peruccacci et al. (2012), in quattro passi.</p>
+        <ol class="passi-testo">
+          <li><b>Le coppie.</b> Per ogni frana scelta si prende la durata <i>D</i> e l'intensità media <i>I</i> = <i>E</i> / <i>D</i> della pioggia che l'ha innescata.</li>
+          <li><b>La retta centrale.</b> Sui logaritmi, si cerca la retta log<sub>10</sub> <i>I</i> = <i>a</i> + <i>b</i> · log<sub>10</sub> <i>D</i> che passa più vicina a tutti i punti (minimi quadrati). È la «soglia centrale»: metà delle frane sta sopra, metà sotto.</li>
+          <li><b>I residui.</b> Per ogni frana si misura di quanto il suo punto sta sopra o sotto la retta centrale, in decadi: <i>r</i> = log<sub>10</sub> <i>I</i> − (<i>a</i> + <i>b</i> · log<sub>10</sub> <i>D</i>). Un residuo di −0,3 vuol dire un'intensità pari a metà di quella della retta.</li>
+          <li><b>Lo spostamento.</b> Si prende il 5° percentile dei residui, δ<sub>5</sub>, e si abbassa la retta di tanto: log<sub>10</sub> α = <i>a</i> + δ<sub>5</sub>, β = −<i>b</i>. Sotto la nuova retta resta il 5 % delle frane usate.</li>
+        </ol>
+        <p>Il percentile si calcola direttamente sui residui, interpolando tra i due valori ordinati più vicini (la stessa definizione del percentile «lineare» di NumPy). Qui il banco si discosta dagli autori: Peruccacci et al. ricavano il percentile da una gaussiana adattata a una stima di densità a nucleo (<i>kernel density</i>) dei residui. I due modi danno lo stesso risultato quando i residui sono vicini a una gaussiana; quello empirico non fa ipotesi sulla loro forma. Per questo le soglie del banco <b>non sono</b> quelle pubblicate dagli autori di e-ITALICA: sono quelle che questo metodo dà sui loro dati.</p>
+        <p>Servono almeno tre frane con durate diverse, ma tre frane non bastano a una soglia credibile: il banco avverte sotto le 100 (sezione 8).</p>
+      </section>
+
+      <section id="prudenza">
+        <h2>6. La prudenza: T1, T5, T10</h2>
+        <div class="breve"><p class="etichetta">In breve</p>
+          <p>Più la soglia è bassa, più frane del passato riconosce, ma più spesso viene superata anche quando non succede niente. Non esiste una soglia che colga tutte le frane senza mai sbagliare: si sceglie un compromesso.</p></div>
+        <p>Il percentile usato al passo 4 dà il nome alla soglia: <b>T1</b> lascia sotto l'1 % delle frane del passato, <b>T5</b> il 5 %, <b>T10</b> il 10 %. Nella scheda di una regione corrispondono a «molto prudente», «prudente» e «meno prudente».</p>
+        <ul>
+          <li><b>T1 (molto prudente)</b>: la soglia più bassa. Riconosce quasi tutte le frane del passato, ma la pioggia la supera spesso: molti superamenti senza frana.</li>
+          <li><b>T5 (prudente)</b>: il compromesso usato per le soglie nazionali italiane. Lascia passare 5 frane su 100.</li>
+          <li><b>T10 (meno prudente)</b>: la soglia più alta. Si supera meno spesso, ma lascia passare 10 frane su 100.</li>
+        </ul>
+        <p>Quanto spesso una soglia venga superata senza frane, il catalogo non lo può dire: contiene solo le piogge che hanno fatto franare. Per saperlo serve la pioggia di tutti i giorni (sezione 10).</p>
+      </section>
+
+      <section id="nazionale">
+        <h2>7. La soglia nazionale</h2>
+        <div class="breve"><p class="etichetta">In breve</p>
+          <p>L'Italia è divisa in tre aree, Nord, Centro e Sud, e ognuna ha la sua soglia T5, tarata su tutte le frane delle sue regioni. Ogni regione usa la soglia della sua area.</p></div>
+        <p>Le tre aree raggruppano le regioni come nel catalogo, non come le macroaree ISTAT: <b>Abruzzo e Molise stanno nel Centro</b>.</p>
+        <ul id="aree" class="aree"><li class="nota">Caricamento…</li></ul>
+        <p>Queste sono le soglie nazionali T5, in millimetri di pioggia per durata, con i loro parametri. «Italia» è la soglia tarata su tutte le frane insieme, usata quando si scelgono regioni di aree diverse.</p>
+        <div class="tabella-box"><table class="tabella" id="tabella-nazionali">
+          <caption>Soglie nazionali T5: millimetri di pioggia per durata</caption>
+          <thead><tr><th scope="col">Area</th><th scope="col" class="num">α</th><th scope="col" class="num">β</th><th scope="col" class="num">1 ora</th><th scope="col" class="num">3 ore</th><th scope="col" class="num">6 ore</th><th scope="col" class="num">12 ore</th><th scope="col" class="num">1 giorno</th><th scope="col" class="num">2 giorni</th><th scope="col" class="num">3 giorni</th></tr></thead>
+          <tbody><tr><td colspan="10" class="nota">Caricamento…</td></tr></tbody>
+        </table></div>
+      </section>
+
+      <section id="regioni">
+        <h2>8. Quanto vale in ogni regione</h2>
+        <div class="breve"><p class="etichetta">In breve</p>
+          <p>Una soglia tarata su un'area intera non vale per forza in ognuna delle sue regioni. Per saperlo si contano le frane di quella regione che stanno sotto la soglia: ce ne aspettiamo 5 su 100. Se sono molte di più, lì la soglia è troppo alta; se sono molte di meno, è più prudente del necessario. Con poche frane non si può dire.</p></div>
+        <p>Per ogni regione il banco conta le sue frane del catalogo e quante stanno sotto la soglia T5 della sua area. La quota attesa è il 5 %, perché è così che la soglia è stata tarata sull'area intera. Ma una quota misurata su poche frane è incerta: 1 frana su 17 è il 5,9 %, 2 su 17 sarebbero già l'11,8 %.</p>
+        <p>Per tenere conto dell'incertezza il banco calcola l'<b>intervallo di Wilson al 95 %</b>: l'intervallo in cui la quota vera sta con il 95 % di confidenza, date <i>n</i> frane di cui una quota <i>p</i> sotto la soglia. Con <i>z</i> = 1,96:</p>
+        <p class="formula">centro = (<i>p</i> + <i>z</i>²/2<i>n</i>) / (1 + <i>z</i>²/<i>n</i>) &nbsp;&nbsp; semiampiezza = <i>z</i> · √(<i>p</i>(1−<i>p</i>)/<i>n</i> + <i>z</i>²/4<i>n</i>²) / (1 + <i>z</i>²/<i>n</i>)</p>
+        <p>Poi legge l'intervallo contro il 5 %:</p>
+        <ul>
+          <li><span class="campione alta"></span><b>Soglia nazionale troppo alta</b>: tutto l'intervallo sta sopra il 5 %. Lì le frane cominciano con meno pioggia: la soglia nazionale ne lascerebbe passare troppe. Una soglia regionale conviene.</li>
+          <li><span class="campione bassa"></span><b>Più prudente del necessario</b>: tutto l'intervallo sta sotto il 5 %. Lì le frane hanno avuto bisogno di più pioggia: la soglia nazionale le coglie, ma verrebbe superata più spesso del necessario.</li>
+          <li><span class="campione ok"></span><b>Va bene</b>: il 5 % sta dentro l'intervallo.</li>
+          <li><span class="campione neutra"></span><b>Poche frane: non si può dire</b>: meno di <span data-n="minimo">100</span> frane. L'intervallo è così largo che qualunque giudizio sarebbe un azzardo.</li>
+        </ul>
+        <p>La colonna «durate» dice tra quante ore e quante ore cade la pioggia del 90 % delle frane della regione (dal 5° al 95° percentile): fuori da quell'intervallo la soglia è un'estrapolazione, non un dato.</p>
+        <div class="tabella-box"><table class="tabella" id="tabella-regioni">
+          <caption>Le frane di ogni regione contro la soglia nazionale T5 della sua area</caption>
+          <thead><tr><th scope="col">Regione</th><th scope="col">Area</th><th scope="col" class="num">Frane</th><th scope="col" class="num">Sotto la soglia</th><th scope="col" class="num">Quota</th><th scope="col" class="num">Intervallo 95 %</th><th scope="col" class="num">Durate (ore)</th><th scope="col">Giudizio</th></tr></thead>
+          <tbody><tr><td colspan="8" class="nota">Caricamento…</td></tr></tbody>
+        </table></div>
+      </section>
+
+      <section id="vostra">
+        <h2>9. Una soglia vostra</h2>
+        <div class="breve"><p class="etichetta">In breve</p>
+          <p>Si può tarare una soglia sulle sole frane della propria regione, o sulle frane note del proprio territorio. Conviene dove la soglia nazionale è troppo alta, e solo se le frane sono abbastanza: almeno un centinaio.</p></div>
+        <p>La scheda di una regione tara una soglia sulle sole frane di quella regione, con lo stesso metodo della sezione 5, e la confronta con quella nazionale su due numeri: i millimetri richiesti in un giorno, e quante delle frane della regione ciascuna non avrebbe riconosciuto.</p>
+        <p>Il consiglio della scheda segue il giudizio della sezione 8:</p>
+        <ul>
+          <li>sotto le 100 frane, <b>non conviene ancora</b>: una soglia regionale cambierebbe molto con poche frane in più o in meno;</li>
+          <li>dove la soglia nazionale è troppo alta, <b>conviene</b>: la soglia regionale si accorge delle frane che lì partono con meno pioggia;</li>
+          <li>dove è più prudente del necessario, <b>può convenire</b>: coglierebbe le stesse frane superandosi meno spesso;</li>
+          <li>dove va bene, <b>non è necessaria</b>.</li>
+        </ul>
+        <p>In modalità tecnica si può tarare anche su più regioni insieme, su una stagione (autunno, inverno, primavera, estate), su alcuni tipi di frana, oppure sulle frane del proprio ente, scritte come durata in ore e pioggia in mm. In tutti i casi valgono le stesse cautele: pochi eventi, soglia incerta.</p>
+      </section>
+
+      <section id="falsi-allarmi">
+        <h2>10. I falsi allarmi</h2>
+        <div class="breve"><p class="etichetta">In breve</p>
+          <p>Una soglia utile deve cogliere le frane <b>e</b> non essere superata troppo spesso quando non succede niente. La seconda cosa il catalogo non la sa: serve la pioggia di tutti i giorni. Per questo il banco chiede la serie oraria di un vostro pluviometro e le date delle frane note.</p></div>
+        <p>Con la serie oraria del pluviometro (un CSV con due colonne, ora e millimetri) il banco fa quattro cose.</p>
+        <ol class="passi-testo">
+          <li><b>Ricostruisce gli eventi di pioggia.</b> Un evento è una sequenza di ore piovose; finisce quando seguono almeno <b>6 ore senza pioggia</b>. Gli eventi sotto i <b>2 mm</b> in tutto non contano. Per ogni evento si ha durata, totale e intensità media.</li>
+          <li><b>Confronta ogni evento con la soglia.</b> Un evento che la raggiunge o la supera conta come un <b>superamento</b> (nell'API, «allerta»: ma è solo un nome, non un'allerta).</li>
+          <li><b>Guarda le frane.</b> Una frana è <b>colta</b> se un superamento è finito nelle <b>72 ore</b> prima della frana. Siccome di una frana si conosce il giorno ma non l'ora, il banco guarda fino alla fine di quel giorno. Se in quelle ore nessuna pioggia è stata misurata, la frana non è né colta né mancata: è «senza pioggia misurata».</li>
+          <li><b>Conta.</b> Eventi di pioggia, superamenti, quota di eventi sopra soglia, frane colte e mancate, e <b>superamenti per frana colta</b>: quanti superamenti si «pagano» per ogni frana riconosciuta. Più è alto, più la soglia scatta a vuoto.</li>
+        </ol>
+        <p><b>Un'ora non misurata non è un'ora asciutta.</b> Nel file va lasciata vuota, mai scritta 0. Un evento con ore mancanti ha un totale che è un minimo, non un valore esatto; il banco conta le ore non misurate e le riporta.</p>
+        <p>Il conto vale per quel pluviometro e quel periodo: un pluviometro lontano dalle frane, o un periodo con pochi eventi, dice poco. Il file del pluviometro viene letto nel vostro browser e inviato solo al banco; non viene salvato.</p>
+      </section>
+
+      <section id="limiti">
+        <h2>11. Limiti e avvertenze</h2>
+        <div class="breve"><p class="etichetta">In breve</p>
+          <p>Una soglia è una sintesi del passato, non una legge di natura. Vale per il tipo di pioggia su cui è stata tarata, per le frane che sono state registrate, e con l'incertezza dei numeri piccoli.</p></div>
+        <ul>
+          <li><b>Pioggia di pluviometro.</b> Le soglie sono tarate sulla pioggia misurata dai pluviometri. Confrontarle con pioggia stimata dal radar o da un modello meteorologico non è validato: il radar, per esempio, tende a sottostimare le piogge brevi e intense.</li>
+          <li><b>Il pluviometro più vicino.</b> La pioggia di ogni frana è quella del pluviometro scelto come rappresentativo, che può essere a qualche chilometro: la pioggia sul punto della frana può essere stata diversa.</li>
+          <li><b>Le frane registrate.</b> Il catalogo contiene le frane di cui si conoscono data e pioggia. Le frane in zone poco abitate, o senza un pluviometro vicino, sono meno rappresentate.</li>
+          <li><b>Frane superficiali.</b> La legge di Caine descrive frane superficiali e colate innescate dalla pioggia. Non vale per le frane profonde, lente, o innescate da terremoti, scavi o fusione della neve.</li>
+          <li><b>Pochi eventi.</b> Sotto le 100 frane una soglia cambia molto con il campione. Il banco lo segnala sempre.</li>
+          <li><b>Estrapolazione.</b> Fuori dalle durate coperte dalle frane (la colonna «durate» della sezione 8) la soglia è un prolungamento della retta, non un dato.</li>
+          <li><b>Il metodo.</b> Il percentile è preso dai residui, non da una gaussiana come fanno gli autori: le soglie del banco non coincidono con quelle pubblicate.</li>
+          <li><b>Il passato.</b> Le soglie descrivono le frane dal 1996 al 2021. Cambiamenti del territorio o del clima possono spostarle.</li>
+          <li><b>Non è un'allerta.</b> Una soglia superata dice che la pioggia somiglia a quella che in passato ha innescato frane. Non dice che una frana avverrà, né dove.</li>
+        </ul>
+      </section>
+
+      <section id="strumenti">
+        <h2>12. Relazione ed esporta</h2>
+        <div class="breve"><p class="etichetta">In breve</p>
+          <p>Due strumenti per uffici tecnici, nella modalità tecnica: una bozza di testo per gli atti, e la soglia in un file per altri programmi.</p></div>
+        <p><b>Relazione per gli atti.</b> Una bozza della relazione tecnica che un ente allega a un documento ufficiale, per esempio il piano comunale di protezione civile, per motivare la soglia scelta. La scrive Claude (Anthropic), solo se il banco è configurato con una chiave. Claude riceve soltanto i numeri riassunti della taratura e, se misurato, del costo in falsi allarmi: mai la serie del pluviometro né le date delle frane. Ogni numero della bozza viene confrontato con i calcoli, unità compresa: un numero inventato, arrotondato male o in mm/h al posto di mm fa riscrivere la bozza una volta, e se l'errore resta la bozza non si mostra. La regola sull'allerta e la nota «da rileggere e firmare» le aggiunge il programma, non il modello. Resta una bozza: va letta e firmata da un tecnico.</p>
+        <p><b>Esporta.</b> La soglia mostrata, cioè α e β con il percentile e il numero di frane, in un file YAML: il formato che usa Limen per le sue soglie, leggibile da qualunque programma.</p>
+      </section>
+
+      <section id="glossario">
+        <h2>13. Glossario</h2>
+        <dl class="glossario">
+          <dt>Durata (<i>D</i>)</dt><dd>Quante ore è durato l'evento di pioggia, in ore.</dd>
+          <dt>Intensità media (<i>I</i>)</dt><dd>Il totale di pioggia diviso per la durata, in mm/h.</dd>
+          <dt>Totale (<i>E</i>)</dt><dd>La pioggia caduta in tutto l'evento, in mm. <i>E</i> = <i>I</i> · <i>D</i>.</dd>
+          <dt>Legge di Caine</dt><dd><i>I</i> = α · <i>D</i><sup>−β</sup>: la forma della soglia.</dd>
+          <dt>α, β</dt><dd>I due parametri della soglia: α è l'intensità richiesta a un'ora (mm/h), β quanto scende allungando la pioggia.</dd>
+          <dt>Residuo</dt><dd>Di quanto una frana sta sopra o sotto la retta centrale, in decadi di intensità.</dd>
+          <dt>Decade</dt><dd>Un fattore 10 sulla scala logaritmica: +1 decade è dieci volte l'intensità, −0,3 decadi circa la metà.</dd>
+          <dt>T1, T5, T10</dt><dd>Soglie che lasciano sotto l'1, il 5 o il 10 % delle frane su cui sono tarate.</dd>
+          <dt>Area (macroregione)</dt><dd>Nord, Centro o Sud: il gruppo di regioni su cui è tarata una soglia nazionale.</dd>
+          <dt>Intervallo di Wilson</dt><dd>L'intervallo in cui sta, con il 95 % di confidenza, la quota vera di frane sotto la soglia.</dd>
+          <dt>Evento di pioggia</dt><dd>Ore piovose consecutive, separate dall'evento successivo da almeno 6 ore asciutte, con almeno 2 mm in tutto.</dd>
+          <dt>Superamento</dt><dd>Un evento di pioggia che raggiunge o supera la soglia.</dd>
+          <dt>Frana colta, mancata</dt><dd>Colta se un superamento è finito nelle 72 ore prima; mancata se no, e la pioggia è stata misurata.</dd>
+          <dt>Non misurato</dt><dd>Un dato che manca. Non è mai zero: un'ora senza misura non è un'ora asciutta.</dd>
+        </dl>
+      </section>
+
+      <section id="fonti">
+        <h2>14. Fonti e licenze</h2>
+        <ul class="fonti">
+          <li>Caine N. (1980). The rainfall intensity-duration control of shallow landslides and debris flows. <i>Geografiska Annaler A</i> 62, 23-27.</li>
+          <li>Brunetti M.T. et al. (2010). Rainfall thresholds for the possible occurrence of landslides in Italy. <i>Natural Hazards and Earth System Sciences</i> 10, 447-458.</li>
+          <li>Peruccacci S. et al. (2012). Lithological and seasonal control on rainfall thresholds for the possible initiation of landslides in central Italy. <i>Geomorphology</i> 139-140, 79-90.</li>
+          <li>Peruccacci S. et al. (2023). ITALICA: an ITAlian rainfall-induced LandslIdes CAtalogue. <i>Earth System Science Data</i> 15, 2863-2877.</li>
+          <li>Brunetti M.T. et al. (2024). e-ITALICA (enhanced ITAlian rainfall-induced LandslIdes CAtalogue), v4. Zenodo, <a href="https://doi.org/10.5281/zenodo.14204473" target="_blank" rel="noopener">doi:10.5281/zenodo.14204473</a>. Licenza CC BY 4.0.</li>
+          <li>Confini regionali: ISTAT, <i>Confini delle unità amministrative a fini statistici al 1° gennaio 2025</i>, versione generalizzata, licenza CC BY 4.0; semplificati a 800 m.</li>
+          <li>Mappa di base: © contributori di <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>.</li>
+          <li>Calcoli: <a href="https://agentengineering.it/rainfall-thresholds/" target="_blank" rel="noopener">rainfall-thresholds</a> <span id="versione"></span>, codice aperto (Apache-2.0).</li>
+        </ul>
+      </section>
+      <p class="spazio"><a class="azione piena" href="./">← Torna alla mappa</a></p>
+    </article>
+  </main>
+  <script src="metodo.js"></script>
+</body>
+</html>

@@ -8,6 +8,18 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- The calibration bench (`app/`, 0.5.0): **Come funziona** is a page of its
+  own, `metodo.html`, long and detailed. Fourteen sections, each opening
+  with a plain-words summary and then the technical detail: what the bench
+  is and is not, what a rainfall threshold is, the e-ITALICA data, Caine's
+  law, the fit step by step, T1/T5/T10, the national lines (table), the
+  calibration of every region with its Wilson interval and the durations
+  covered (table), a regional line, false alarms, limits, the report and the
+  export, a glossary, sources and licences. Its tables are filled from the
+  API. The report and the export move to the technical mode, each with a line
+  saying whom it is for. `/api/config` adds `nazionali` and
+  `affidabilita[*].durate_h`.
+
 - The calibration bench (`app/`, 0.4.0) opens on a map of Italy on
   OpenStreetMap (Leaflet, served by the page), with the ISTAT regional
   boundaries (1 January 2025, generalised, CC BY 4.0, simplified to 800 m in
