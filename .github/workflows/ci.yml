@@ -101,3 +101,7 @@ jobs:
       - name: Notebook 04 runs against the live services
         working-directory: notebooks
         run: uv run --group examples jupyter nbconvert --to notebook --execute --output-dir /tmp/run 04_*.ipynb
+      - name: Warn if the DPC service failed (its frames count as not measured)
+        run: |
+          failing=$(grep -ho 'DPC service failing: [0-9]* frames not read {[^}]*}' /tmp/run/04_*.ipynb || true)
+          if [ -n "$failing" ]; then echo "::warning title=Notebook 04::$failing"; fi

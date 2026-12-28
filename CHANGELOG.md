@@ -76,6 +76,13 @@ All notable changes to this project are documented here. The format follows
   summary numbers reach Claude, never the gauge series nor the landslide
   dates. The wheel does not change and does not depend on `anthropic`.
 
+### Fixed
+
+- `notebooks/04_radar_on_dated_landslides`: a radar frame the DPC service
+  fails to give (503, an expired download link) no longer stops the notebook.
+  Its hour is not measured, and the failures are counted; the weekly CI run
+  shows them as a warning.
+
 ## [0.8.0] - 2026-12-16
 
 The quality of a threshold as the Italian literature measures it: the true
